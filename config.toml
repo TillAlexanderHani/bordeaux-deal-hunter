@@ -60,6 +60,7 @@ out_days = [0, 1, 2, 3, 4, 5, 6]   # tous les jours (retraités)
 back_days = [0, 1, 2, 3, 4, 5, 6]
 min_nights = 1
 max_nights = 3
+flex_max_nights = 5                # « ça marche aussi en 4 ou 5 nuits pour X € »
 max_price_eur = 120
 min_discount_pct = 45
 interval_s = 5.0
@@ -94,9 +95,9 @@ fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business =
 
 # ---------------------------------------------------------------------------
 [digest]
-max_cash = 2
-max_weekends = 2
-max_awards = 1
+max_cash = 3
+max_weekends = 3
+max_awards = 2
 travellers = 2                     # prix affiché aussi « pour vous deux »
 greeting = "Michèle et Hakim"
 resend_after_days = 14
@@ -120,3 +121,10 @@ NYC = ["JFK", "EWR", "LGA"]
 TYO = ["HND", "NRT"]
 SEL = ["ICN", "GMP"]
 BRU = ["BRU", "CRL"]
+
+[hotels]
+enabled = true
+min_rating = 8.0                   # note des voyageurs sur 10
+min_reviews = 100
+max_km = 3.0                       # distance du centre-ville
+count = 3

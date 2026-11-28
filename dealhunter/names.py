@@ -134,3 +134,20 @@ def carrier_badge(airline_names: list[str]) -> tuple[str, str]:
         return "lowcost", "Transavia — compagnie à bas prix du groupe Air France-KLM, bagage en supplément"
     label = ", ".join(dict.fromkeys(names_)) or "compagnie à bas prix"
     return "lowcost", f"Low-cost ({label}) — pas de miles, bagage en supplément"
+
+
+AIRLINE_CODES = {"easyJet": "U2", "Ryanair": "FR", "Volotea": "V7", "Vueling": "VY", "Transavia": "TO",
+                 "Transavia France": "TO", "Air France": "AF", "KLM": "KL", "HOP!": "AF", "Iberia": "IB",
+                 "TAP Air Portugal": "TP", "TAP": "TP", "Wizz Air": "W6", "Aer Lingus": "EI", "Air Europa": "UX",
+                 "British Airways": "BA", "Lufthansa": "LH", "Binter": "NT", "Brussels Airlines": "SN",
+                 "Air Arabia Maroc": "3O", "Royal Air Maroc": "AT"}
+
+
+def airline_codes(airline_names: list[str]) -> list[str]:
+    out = []
+    for x in airline_names:
+        for a in x.replace("&", ",").split(","):
+            c = AIRLINE_CODES.get(a.strip())
+            if c and c not in out:
+                out.append(c)
+    return out

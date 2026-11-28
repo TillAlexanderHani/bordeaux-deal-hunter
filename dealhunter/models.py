@@ -74,3 +74,5 @@ class Deal:
     badge_kind: str = ""      # "skyteam" | "lowcost" | "miles"
     price_eur: float = 0.0    # per person, for the "pour vous deux" line
     meta: dict = field(default_factory=dict)
+    alt: tuple[str, str] | None = None     # small secondary link, e.g. ("easyjet.com", url)
+    hotels: dict | None = None              # Hotels.suggest() result

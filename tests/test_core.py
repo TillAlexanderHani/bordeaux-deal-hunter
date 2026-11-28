@@ -142,7 +142,7 @@ class CashTest(unittest.TestCase):
         bargain = self.rt(1100, "d", "premium")                # -54 % and <= 1 280 € -> kept
         ds = D.cash_deals(cfg(), self.eco() + prem + [bargain], store(), TODAY, record=False)
         self.assertEqual(len(ds), 1)
-        self.assertIn("presque le prix d'un éco", ds[0].lines[0])
+        self.assertIn("presque le prix d'un billet éco", ds[0].lines[0])
 
     def test_xp_bands(self):
         c = cfg()
@@ -211,3 +211,23 @@ class PlumbingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LinksTest(unittest.TestCase):
+    def test_google_flights_tfs_round_trip(self):
+        import base64
+        from dealhunter import links as L
+        url = L.google_flights("BOD", "VIE", dt.date(2027, 3, 3), dt.date(2027, 3, 7), airlines=["AF", "KL"])
+        tfs = url.split("tfs=")[1].split("&")[0]
+        raw = base64.urlsafe_b64decode(tfs + "=" * (-len(tfs) % 4))
+        for part in (b"2027-03-03", b"2027-03-07", b"BOD", b"VIE", b"AF", b"KL"):
+            self.assertIn(part, raw)
+
+    def test_airline_links_carry_dates(self):
+        from dealhunter import links as L
+        d1, d2 = dt.date(2027, 2, 26), dt.date(2027, 3, 1)
+        self.assertIn("dd=2027-02-26", L.easyjet("BOD", "NAP", d1, d2))
+        self.assertIn("rd=2027-03-01", L.easyjet("BOD", "NAP", d1, d2))
+        self.assertIn("dateIn=2027-03-01", L.ryanair("BOD", "MAD", d1, d2))
+        from urllib.parse import unquote
+        self.assertIn("BOD:A-20270226>NAP:A-20270301>BOD:A", unquote(L.afkl("BOD", "NAP", d1, d2)))

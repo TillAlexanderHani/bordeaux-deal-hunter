@@ -17,14 +17,8 @@ from . import names
 from .config import Config
 from .models import Deal, Leg, RoundTrip
 from .names import SKYTEAM, n
+from . import links as L
 from .store import Store
-from urllib.parse import quote
-
-
-def google_flights(o: str, d: str, d1: dt.date, d2: dt.date | None = None) -> str:
-    """Google Vols with airports and dates already filled in (round trip when d2 is given)."""
-    q = f"Flights from {o} to {d} on {d1.isoformat()}" + (f" through {d2.isoformat()}" if d2 else " one way")
-    return "https://www.google.com/travel/flights?hl=fr&gl=FR&curr=EUR&q=" + quote(q)
 
 
 AF_KL = {"AF", "KL"}
@@ -264,20 +258,26 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
             eco = usual.get(("economy", o, d))
             if ratio > prem_ratio or eco is None or t.price_eur > eco * max_vs_eco.get(cabin, 1.6):
                 continue
-            eco_note = f" · presque le prix d'un éco (~{n(round_to(eco, 10))} € d'habitude)"
+            eco_note = f", presque le prix d'un billet éco"
         xp, uxp = xp_of(cfg, t)
         tag = "Prix exceptionnel — " if ratio <= error_ratio else ""
         hubs = [s[1] for s in t.segments[:2] if s[1] not in cfg.expand(d) and s[1] != t.origin][:1]
         via = f", escale à {cfg.city_name(cfg.city_of(hubs[0]))}" if hubs else ", vol direct"
-        lines = [f"{tag}{n(t.price_eur)} € aller-retour (au lieu de ~{n(round_to(u, 10))} € d'habitude, "
-                 f"−{100 * (1 - ratio):.0f} %){eco_note}",
+        lines = [f"{tag}{n(t.price_eur)} € aller-retour par personne (habituellement ~{n(round_to(u, 10))} € "
+                 f"sur cette ligne{eco_note})",
                  f"Par exemple du {names.day(t.out_date)} au {names.day(t.back_date)} {t.back_date.year}"
                  f" · {names.airlines(t.carriers)}{via}"]
         if xp:
             lines.append(f"Rapporte environ {xp} XP Flying Blue par personne")
         title = f"{cfg.city_name(o)} ⇄ {cfg.city_name(d)} · {CABIN_FR.get(cabin, cabin)}"
         deal = Deal("cash", f"cash|{cabin}|{o}|{d}|{t.window}", t.price_eur, ratio, title, lines,
-                    [("Voir les prix sur Google Vols", google_flights(t.origin, t.dest, t.out_date, t.back_date))])
+                    [("Voir ce vol sur Google Vols", L.google_flights(t.origin, t.dest, t.out_date, t.back_date,
+                                                                       cabin=cabin, airlines=t.carriers))])
+        if set(t.carriers) <= AF_KL:
+            site = "https://wwws.airfrance.fr" if "AF" in t.carriers else "https://www.klm.fr"
+            deal.alt = ("airfrance.fr" if "AF" in t.carriers else "klm.fr",
+                        L.afkl(t.origin, t.dest, t.out_date, t.back_date, cabin=cabin, site=site))
+        deal.meta = {"city": d, "checkin": t.out_date.isoformat(), "checkout": t.back_date.isoformat()}
         deal.strong = ratio <= error_ratio
         deal.haul = getattr(t, "haul", "long")
         deal.cabin = cabin
@@ -352,15 +352,23 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
                 return f"{n(l.miles)} miles + {n(l.taxes_eur)} € ({names.airlines(l.carriers)})"
             return f"{n(l.taxes_eur)} €"
         nights = (d2 - d1).days
-        lines = [f"{n(total)} € aller-retour (au lieu de ~{n(round_to(usual, 5))} € d'habitude, "
-                 f"−{100 * (1 - ratio):.0f} %)",
+        lines = [f"{n(total)} € aller-retour par personne (habituellement ~{n(round_to(usual, 5))} € sur cette ligne)",
                  f"Du {names.day(d1)} au {names.day(d2)} · {nights} nuit{'s' if nights > 1 else ''} sur place"]
+        # flexibility: same departure, a longer stay for about the same price
+        flex = []
+        for k in range(int(w.get("max_nights", 3)) + 1, int(w.get("flex_max_nights", 5)) + 1):
+            rb = backs.get(d, {}).get(d1 + dt.timedelta(days=k))
+            if rb and cost(o) + cost(rb) <= total * 1.3 + 10:
+                flex.append(f"{k} nuits pour {n(cost(o) + cost(rb))} €")
+        if flex:
+            lines.append("Ça marche aussi en " + " ou ".join(flex[:2]))
         deal = Deal("weekend", f"weekend|{d}|{d1}|{d2}", total, ratio,
                     f"{cfg.city_name(home)} ⇄ {cfg.city_name(d)}", lines,
-                    [("Voir les prix sur Google Vols", google_flights(o.origin, o.dest, d1, d2))])
+                    [("Voir ce vol sur Google Vols", L.google_flights(o.origin, o.dest, d1, d2))])
         deal.price_eur = total
         deal.meta = {"src": o.origin, "dst": o.dest, "back_src": r.origin, "d1": d1.isoformat(),
-                     "d2": d2.isoformat(), "award": o.kind == "award" or r.kind == "award"}
+                     "d2": d2.isoformat(), "award": o.kind == "award" or r.kind == "award",
+                     "city": d, "checkin": d1.isoformat(), "checkout": d2.isoformat()}
         deals.append(deal)
     deals.sort(key=lambda x: x.ratio)
     log.info("weekends: %d deals", len(deals))

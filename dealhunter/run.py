@@ -13,7 +13,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import deals as D
 from . import digest, emailer, notify
+from . import links as L
 from . import names
+from .hotels import Hotels
 from .names import n as n_
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
@@ -181,6 +183,17 @@ def main(argv: list[str] | None = None) -> int:
             found_names = [x["airline"] for x in (out, back) if x and x.get("airline")]
             if found_names:
                 d.badge_kind, d.badge = names.carrier_badge(found_names)
+                codes = names.airline_codes(found_names)
+                d1_, d2_ = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
+                if codes:   # Google Vols shows only these airlines, dates and 2 passengers already set
+                    d.links = [("Voir ce vol sur Google Vols", L.google_flights(m["src"], m["dst"], d1_, d2_,
+                                                                             airlines=codes))]
+                if codes == ["U2"]:
+                    d.alt = ("easyjet.com", L.easyjet(m["src"], m["dst"], d1_, d2_))
+                elif codes == ["FR"]:
+                    d.alt = ("ryanair.com", L.ryanair(m["src"], m["dst"], d1_, d2_))
+                elif set(codes) <= {"AF", "KL"}:
+                    d.alt = ("airfrance.fr", L.afkl(m["src"], m["dst"], d1_, d2_))
                 times = []
                 if out and out.get("time"):
                     times.append(f"aller {out['airline']} à {out['time'].replace(':', 'h').lstrip('0')}")
@@ -190,6 +203,19 @@ def main(argv: list[str] | None = None) -> int:
                     d.lines.append("Vols les moins chers : " + ", ".join(times))
             else:
                 d.badge_kind, d.badge = "lowcost", "Compagnie à vérifier sur Google Vols"
+
+    # where to sleep: 2-3 cheap, well-reviewed places near the centre (2 Trivago calls per deal)
+    hc = cfg.raw.get("hotels", {})
+    if hc.get("enabled", True):
+        ho = Hotels(float(hc.get("min_rating", 8.0)), int(hc.get("min_reviews", 100)), float(hc.get("max_km", 3.0)),
+                    int(dg.get("travellers", 2)))
+        for sec in ("cash", "weekend"):
+            for d in new.get(sec, []):
+                m = d.meta
+                if m.get("city") and m.get("checkin"):
+                    d.hotels = ho.suggest(m["city"], dt.date.fromisoformat(m["checkin"]),
+                                          dt.date.fromisoformat(m["checkout"]), int(hc.get("count", 3)))
+        stats["trivago"] = ho.calls
 
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,

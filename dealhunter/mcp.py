@@ -39,10 +39,14 @@ class MCPClient:
         if not r.text.strip():
             return None
         if "text/event-stream" in r.headers.get("Content-Type", ""):
-            msg = None
-            for line in r.text.splitlines():
+            # an SSE event may span several "data:" lines; events end with a blank line
+            msg, buf = None, []
+            for line in r.text.replace("\r\n", "\n").split("\n") + [""]:
                 if line.startswith("data:"):
-                    data = json.loads(line[5:].strip())
+                    buf.append(line[5:].lstrip())
+                elif not line.strip() and buf:
+                    data = json.loads("\n".join(buf))
+                    buf = []
                     if "id" in data:
                         msg = data
             return msg
