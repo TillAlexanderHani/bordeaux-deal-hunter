@@ -129,11 +129,11 @@ def carrier_badge(airline_names: list[str]) -> tuple[str, str]:
     names_ = [a.strip() for x in airline_names for a in x.replace("&", ",").split(",") if a.strip()]
     if names_ and all(a in SKYTEAM_NAMES for a in names_):
         main = "Air France · KLM" if all(a in ("Air France", "KLM", "HOP!") for a in names_) else "Alliance SkyTeam"
-        return "skyteam", f"{main} — compte pour Flying Blue"
+        return "skyteam", f"{main} · compte pour Flying Blue"
     if any("Transavia" in a for a in names_):
-        return "lowcost", "Transavia — compagnie à bas prix du groupe Air France-KLM, bagage en supplément"
+        return "lowcost", "Transavia · low-cost du groupe Air France-KLM"
     label = ", ".join(dict.fromkeys(names_)) or "compagnie à bas prix"
-    return "lowcost", f"Low-cost ({label}) — pas de miles, bagage en supplément"
+    return "lowcost", f"{label} · low-cost, sans miles"
 
 
 AIRLINE_CODES = {"easyJet": "U2", "Ryanair": "FR", "Volotea": "V7", "Vueling": "VY", "Transavia": "TO",

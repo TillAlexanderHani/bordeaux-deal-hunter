@@ -21,9 +21,11 @@ SECTIONS = [
     ("lowcost", "Petits prix low-cost", "easyJet, Volotea, Ryanair… Très bon marché, mais sans miles Flying Blue et avec le bagage en supplément."),
     ("miles", "Avec les miles Flying Blue", "Rare. Un billet Prime peut être réservé pour un proche avec ses miles."),
 ]
-BADGE = {"skyteam": ("#e7eefc", "#0b3d91"), "lowcost": ("#fdf0e6", "#9a4a12"), "miles": ("#e8f5ee", "#1d6b45")}
-INK, MUTED, LINE, BG, CARD, BUTTON, HOT = "#1a2030", "#4a5365", "#dfe3ea", "#f2f4f7", "#ffffff", "#0b3d91", "#b3261e"
-DEST = "#0b5cad"   # the destination stands out in every card
+BADGE = {"skyteam": ("#eef2fa", "#14213d"), "lowcost": ("#f7f1e8", "#7a5a2e"), "miles": ("#eef5f0", "#2f5d46")}
+# Quiet, premium palette: deep navy ink, one blue for destinations, a thin gold line for detail.
+INK, MUTED, LINE, BG, CARD, BUTTON, HOT = "#14213d", "#5c6475", "#e6e2d8", "#f4f3ef", "#ffffff", "#14213d", "#9c2f2f"
+DEST = "#1f5fbf"
+GOLD = "#b39256"
 FONT = "Georgia,'Times New Roman',serif"
 SANS = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
@@ -78,14 +80,14 @@ def _booking(p: dict, stay: tuple | None, travellers: int) -> str:
 
 
 def _title(d: Deal, home: str) -> str:
-    """'Vienne' big and coloured, 'depuis Bordeaux · Économie' small."""
+    """'Bordeaux – Faro' in one face and size, the destination in blue; cabin as a small caption."""
     head, _, rest = d.title.partition(" · ")
-    dest = head.split(" ⇄ ")[-1].split(" → ")[-1]
-    origin = head.split(" ⇄ ")[0].split(" → ")[0] if (" ⇄ " in head or " → " in head) else home
-    small = f"depuis {origin}" + (f" · {rest}" if rest else "")
-    return (f'<div style="margin-top:10px"><span style="font-family:{FONT};font-size:24px;font-weight:700;'
-            f'color:{DEST}">{_esc(dest)}</span> <span style="font-family:{SANS};font-size:14px;color:{MUTED}">'
-            f'{_esc(small)}</span></div>')
+    sep = " ⇄ " if " ⇄ " in head else (" → " if " → " in head else None)
+    origin, dest = (head.split(sep)[0], head.split(sep)[-1]) if sep else (home, head)
+    cabin = (f'<div style="font-family:{SANS};font-size:12px;letter-spacing:.12em;text-transform:uppercase;'
+             f'color:{MUTED};margin-top:4px">{_esc(rest)}</div>' if rest else "")
+    return (f'<div style="font-family:{FONT};font-size:26px;line-height:1.2;color:{INK};margin-top:14px">'
+            f'{_esc(origin)} <span style="color:{GOLD}">–</span> <span style="color:{DEST}">{_esc(dest)}</span></div>{cabin}')
 
 
 def _card(d: Deal, travellers: int, home: str = "Bordeaux") -> str:
@@ -95,24 +97,28 @@ def _card(d: Deal, travellers: int, home: str = "Bordeaux") -> str:
     price, _, detail = first.partition(" (")
     detail = detail[:-1] if detail.endswith(")") else detail
     bg, fg = BADGE.get(d.badge_kind, BADGE["lowcost"])
-    badge = (f'<span style="font-family:{SANS};font-size:12px;font-weight:600;color:{fg};background:{bg};'
-             f'border-radius:4px;padding:3px 8px">{_esc(d.badge)}</span>' if d.badge else "")
+    badge = (f'<span style="font-family:{SANS};font-size:11px;font-weight:600;letter-spacing:.06em;color:{fg};'
+             f'background:{bg};border-radius:3px;padding:4px 9px">{_esc(d.badge)}</span>' if d.badge else "")
     hot_tag = (f' <span style="font-family:{SANS};font-size:12px;font-weight:700;color:{HOT}">· prix rarement vu</span>'
                if hot else "")
-    both = (f' <span style="font-weight:400;color:{MUTED};font-size:15px">· {_money(d.price_eur * travellers)} € pour vous deux</span>'
-            if d.price_eur and travellers > 1 else "")
+    price = price.replace(" par personne", "")
+    per = "par personne" + (f" · {_money(d.price_eur * travellers)} € pour vous deux" if d.price_eur and travellers > 1 else "")
+    both = (f'<div style="font-family:{SANS};font-size:14px;color:{INK};margin-top:2px">{_esc(per)}</div>'
+            if d.price_eur else "")
     rows = "".join(f'<div style="font-family:{SANS};font-size:15px;color:{MUTED};line-height:1.5;margin-top:4px">'
                    f'{_esc(x)}</div>' for x in rest if x)
     buttons = "".join(
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr><td '
-        f'style="background:{BUTTON};border-radius:6px"><a href="{html.escape(u)}" style="display:inline-block;'
-        f'font-family:{SANS};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;padding:10px 18px">'
+        f'style="background:{BUTTON};border-radius:2px"><a href="{html.escape(u)}" style="display:inline-block;'
+        f'font-family:{SANS};font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:#ffffff;text-decoration:none;padding:12px 22px">'
         f'{_esc(lbl)}</a></td></tr></table>' for lbl, u in d.links if u)
     alt = (f'<div style="font-family:{SANS};font-size:13px;color:{MUTED};margin-top:6px">ou directement sur '
            f'<a href="{html.escape(d.alt[1])}" style="color:{BUTTON}">{_esc(d.alt[0])}</a></div>' if d.alt else "")
-    return (f'<tr><td style="background:{CARD};border:1px solid {LINE};border-radius:10px;padding:18px 20px 20px">'
+    return (f'<tr><td style="background:{CARD};border:1px solid {LINE};border-top:2px solid {GOLD};border-radius:2px;'
+            f'padding:24px 26px 26px">'
             f'<div>{badge}{hot_tag}</div>{_title(d, home)}'
-            f'<div style="font-family:{SANS};font-size:22px;font-weight:700;color:{INK};margin-top:6px">{_esc(price)}{both}</div>'
+            f'<div style="font-family:{SANS};font-size:21px;font-weight:600;color:{INK};margin-top:12px">{_esc(price)}</div>{both}'
             f'<div style="font-family:{SANS};font-size:14px;color:{MUTED};margin-top:2px">{_esc(detail)}</div>'
             f'{rows}{buttons}{alt}{_hotels_block(d.hotels, travellers, _stay(d))}</td></tr>'
             f'<tr><td style="height:14px"></td></tr>')
@@ -140,9 +146,10 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
         items = groups[key]
         if not items:
             continue
-        parts.append(f'<tr><td style="padding:22px 2px 10px"><div style="font-family:{FONT};font-size:19px;'
-                     f'font-weight:700;color:{INK}">{_esc(name)}</div><div style="font-family:{SANS};font-size:14px;'
-                     f'color:{MUTED};margin-top:3px;line-height:1.45">{_esc(sub)}</div></td></tr>')
+        parts.append(f'<tr><td style="padding:30px 2px 12px"><div style="font-family:{SANS};font-size:12px;'
+                     f'font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:{GOLD}">{_esc(name)}</div>'
+                     f'<div style="font-family:{SANS};font-size:14px;color:{MUTED};margin-top:5px;line-height:1.5">'
+                     f'{_esc(sub)}</div></td></tr>')
         parts += [_card(d, travellers, home) for d in items]
         text += [name.upper(), sub, ""]
         for d in items:
@@ -168,8 +175,9 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td style="padding:0 2px">
-<div style="font-family:{SANS};font-size:13px;color:{MUTED}">{_esc(_date(now))}</div>
-<div style="font-family:{FONT};font-size:26px;font-weight:700;color:{INK};margin-top:4px;line-height:1.2">{_esc(title)}</div>
+<div style="font-family:{SANS};font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:{MUTED}">{_esc(_date(now))}</div>
+<div style="font-family:{FONT};font-size:30px;color:{INK};margin-top:6px;line-height:1.2">{_esc(title)}</div>
+<div style="width:48px;height:2px;background:{GOLD};margin-top:14px"></div>
 <div style="font-family:{SANS};font-size:16px;color:{INK};margin-top:16px">{_esc(hello)}</div>
 <div style="font-family:{SANS};font-size:16px;color:{INK};margin-top:6px;line-height:1.55">{_esc(intro)}</div>
 {f'<div style="font-family:{SANS};font-size:15px;font-weight:600;color:{DEST};margin-top:10px">{_esc(summary)}</div>' if summary else ''}

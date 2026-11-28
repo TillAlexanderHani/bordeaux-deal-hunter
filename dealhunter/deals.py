@@ -172,7 +172,7 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
         deals.append(Deal("awards", f"award|{cabin}|{far}|{main['floor']}", main["floor"], main["ratio"],
                           title, lines, links))
         deals[-1].badge_kind = "miles"
-        deals[-1].badge = "Billet Prime Flying Blue — payé en miles, ne rapporte pas d'XP"
+        deals[-1].badge = "Billet Prime Flying Blue · payé en miles"
         deals[-1].strong = main["strong"]
         deals[-1].both = bool(out and back)
 
@@ -282,7 +282,7 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
         deal.price_eur = t.price_eur
         deal.badge_kind = "skyteam"
         deal.badge = ("Air France · KLM" if set(t.carriers) <= AF_KL else "Alliance SkyTeam") + \
-            " — compte pour Flying Blue"
+            " · compte pour Flying Blue"
         deals.append(deal)
     # economy first (what the parents prefer), then by size of the discount
     deals.sort(key=lambda x: (0 if x.cabin == "economy" else 1, x.ratio))
