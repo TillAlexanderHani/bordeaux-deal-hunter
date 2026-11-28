@@ -10,6 +10,7 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+from . import links as L
 from .models import Deal
 
 log = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ SECTIONS = [
 ]
 BADGE = {"skyteam": ("#e7eefc", "#0b3d91"), "lowcost": ("#fdf0e6", "#9a4a12"), "miles": ("#e8f5ee", "#1d6b45")}
 INK, MUTED, LINE, BG, CARD, BUTTON, HOT = "#1a2030", "#4a5365", "#dfe3ea", "#f2f4f7", "#ffffff", "#0b3d91", "#b3261e"
+DEST = "#0b5cad"   # the destination stands out in every card
 FONT = "Georgia,'Times New Roman',serif"
 SANS = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
@@ -51,14 +53,14 @@ def group(deals: dict[str, list[Deal]]) -> dict[str, list[Deal]]:
     return out
 
 
-def _hotels_block(h: dict | None, travellers: int) -> str:
+def _hotels_block(h: dict | None, travellers: int, stay: tuple | None = None) -> str:
     if not h or not h.get("picks"):
         return ""
     head = "Où dormir pas cher (notes des voyageurs)"
     if h.get("deal") and h.get("avg3"):
         head += f" · nettement sous le prix moyen d'un 3 étoiles ici (~{_money(h['avg3'])} € la nuit)"
     rows = "".join(
-        f'<div style="margin-top:3px">• <a href="{html.escape(p["url"])}" style="color:{INK};text-decoration:underline">'
+        f'<div style="margin-top:3px">• <a href="{html.escape(_booking(p, stay, travellers))}" style="color:{INK};text-decoration:underline">'
         f'{_esc(p["name"])}</a> — {str(p["rating"]).replace(".", ",")}/10 ({_money(p["reviews"])} avis), '
         f'{_money(p["night"])} € la nuit pour {"vous deux" if travellers == 2 else str(travellers) + " personnes"}'
         + (f', à {str(p["km"]).replace(".", ",")} km du centre' if p.get("km") is not None else "") + '</div>'
@@ -68,7 +70,25 @@ def _hotels_block(h: dict | None, travellers: int) -> str:
             f'{rows}</div>')
 
 
-def _card(d: Deal, travellers: int) -> str:
+def _booking(p: dict, stay: tuple | None, travellers: int) -> str:
+    if not stay:
+        return p.get("url", "")
+    where = p.get("where") or ""
+    return L.booking_hotels(where, stay[0], stay[1], travellers, hotel=p["name"])
+
+
+def _title(d: Deal, home: str) -> str:
+    """'Vienne' big and coloured, 'depuis Bordeaux · Économie' small."""
+    head, _, rest = d.title.partition(" · ")
+    dest = head.split(" ⇄ ")[-1].split(" → ")[-1]
+    origin = head.split(" ⇄ ")[0].split(" → ")[0] if (" ⇄ " in head or " → " in head) else home
+    small = f"depuis {origin}" + (f" · {rest}" if rest else "")
+    return (f'<div style="margin-top:10px"><span style="font-family:{FONT};font-size:24px;font-weight:700;'
+            f'color:{DEST}">{_esc(dest)}</span> <span style="font-family:{SANS};font-size:14px;color:{MUTED}">'
+            f'{_esc(small)}</span></div>')
+
+
+def _card(d: Deal, travellers: int, home: str = "Bordeaux") -> str:
     first, rest = (d.lines[0], d.lines[1:]) if d.lines else ("", [])
     hot = first.startswith("Prix exceptionnel") or first.startswith("Anomalie")
     first = first.replace("Prix exceptionnel — ", "").replace("Anomalie — ", "")
@@ -91,16 +111,23 @@ def _card(d: Deal, travellers: int) -> str:
     alt = (f'<div style="font-family:{SANS};font-size:13px;color:{MUTED};margin-top:6px">ou directement sur '
            f'<a href="{html.escape(d.alt[1])}" style="color:{BUTTON}">{_esc(d.alt[0])}</a></div>' if d.alt else "")
     return (f'<tr><td style="background:{CARD};border:1px solid {LINE};border-radius:10px;padding:18px 20px 20px">'
-            f'<div>{badge}{hot_tag}</div>'
-            f'<div style="font-family:{FONT};font-size:20px;font-weight:700;color:{INK};line-height:1.3;margin-top:10px">'
-            f'{_esc(d.title)}</div>'
+            f'<div>{badge}{hot_tag}</div>{_title(d, home)}'
             f'<div style="font-family:{SANS};font-size:22px;font-weight:700;color:{INK};margin-top:6px">{_esc(price)}{both}</div>'
             f'<div style="font-family:{SANS};font-size:14px;color:{MUTED};margin-top:2px">{_esc(detail)}</div>'
-            f'{rows}{buttons}{alt}{_hotels_block(d.hotels, travellers)}</td></tr><tr><td style="height:14px"></td></tr>')
+            f'{rows}{buttons}{alt}{_hotels_block(d.hotels, travellers, _stay(d))}</td></tr>'
+            f'<tr><td style="height:14px"></td></tr>')
+
+
+def _stay(d: Deal):
+    m = d.meta or {}
+    try:
+        return dt.date.fromisoformat(m["checkin"]), dt.date.fromisoformat(m["checkout"])
+    except (KeyError, ValueError):
+        return None
 
 
 def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", travellers: int = 2,
-           title: str = "Les coups de bambou de la semaine") -> tuple[str, str]:
+           title: str = "Les coups de bambou de la semaine", home: str = "Bordeaux") -> tuple[str, str]:
     """Returns (html, plain text)."""
     groups = group(deals)
     total = sum(map(len, groups.values()))
@@ -116,7 +143,7 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
         parts.append(f'<tr><td style="padding:22px 2px 10px"><div style="font-family:{FONT};font-size:19px;'
                      f'font-weight:700;color:{INK}">{_esc(name)}</div><div style="font-family:{SANS};font-size:14px;'
                      f'color:{MUTED};margin-top:3px;line-height:1.45">{_esc(sub)}</div></td></tr>')
-        parts += [_card(d, travellers) for d in items]
+        parts += [_card(d, travellers, home) for d in items]
         text += [name.upper(), sub, ""]
         for d in items:
             text += [d.title, d.badge, *[x for x in d.lines if x]]
@@ -129,11 +156,11 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
                 text.append("Où dormir : " + " ; ".join(f"{p['name']} {p['rating']}/10, {_money(p['night'])} €/nuit"
                                                        for p in d.hotels["picks"]))
             text.append("")
-    how = ("Le bouton ouvre Google Vols avec les dates déjà remplies, pour une personne : vous voyez le même prix "
-           "que dans ce message, puis vous passez à 2 voyageurs. Il suffit ensuite de choisir le vol et « Réserver ». "
-           "Les prix indiqués sont les tarifs les plus bas, souvent sans bagage en soute.")
+    summary = " · ".join(
+        f"{d.title.split(' · ')[0].split(' ⇄ ')[-1].split(' → ')[-1]} {_money(d.price_eur)} €"
+        for key, _, _ in SECTIONS for d in groups[key] if d.price_eur)
     bye = "Bons voyages !"
-    foot = f"Prix relevés le {_date(now)}."
+    foot = f"Prix par personne, relevés le {_date(now)}. Tarifs les plus bas, souvent sans bagage en soute."
     body = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{_esc(title)}</title></head>
 <body style="margin:0;padding:0;background:{BG}">
@@ -145,15 +172,17 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
 <div style="font-family:{FONT};font-size:26px;font-weight:700;color:{INK};margin-top:4px;line-height:1.2">{_esc(title)}</div>
 <div style="font-family:{SANS};font-size:16px;color:{INK};margin-top:16px">{_esc(hello)}</div>
 <div style="font-family:{SANS};font-size:16px;color:{INK};margin-top:6px;line-height:1.55">{_esc(intro)}</div>
+{f'<div style="font-family:{SANS};font-size:15px;font-weight:600;color:{DEST};margin-top:10px">{_esc(summary)}</div>' if summary else ''}
 </td></tr>
 {''.join(parts)}
 <tr><td style="padding:8px 2px 0;border-top:1px solid {LINE}">
-<div style="font-family:{SANS};font-size:14px;color:{MUTED};line-height:1.55;margin-top:12px">{_esc(how)}</div>
 <div style="font-family:{FONT};font-size:17px;color:{INK};margin-top:14px">{_esc(bye)}</div>
 <div style="font-family:{SANS};font-size:12px;color:{MUTED};margin-top:10px">{_esc(foot)}</div>
 </td></tr>
 </table></td></tr></table></body></html>"""
-    text += [how, "", bye, "", foot]
+    if summary:
+        text.insert(3, summary)
+    text += [bye, "", foot]
     return body, "\n".join(text)
 
 

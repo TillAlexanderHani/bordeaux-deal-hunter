@@ -126,7 +126,7 @@ class CashTest(unittest.TestCase):
         ds = D.cash_deals(cfg(), self.eco() + [self.rt(300, "2027-10")], store(), TODAY, record=True)
         self.assertEqual(len(ds), 1)
         self.assertIn("Prix exceptionnel", ds[0].lines[0])
-        self.assertIn("escale à Amsterdam", ds[0].lines[1])
+        self.assertIn("escale à Amsterdam", ds[0].lines[2])
         self.assertIn("XP Flying Blue", ds[0].lines[2])
         self.assertIn("Air France · KLM", ds[0].badge)
         self.assertIn("google.com/travel/flights", ds[0].links[0][1])

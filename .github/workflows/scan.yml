@@ -64,6 +64,8 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          EMAIL_SUBJECT: ${{ secrets.EMAIL_SUBJECT }}
+          EMAIL_GREETING: ${{ secrets.EMAIL_GREETING }}
         run: python -m dealhunter --test-email
 
       - name: Scan
@@ -77,6 +79,8 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          EMAIL_SUBJECT: ${{ secrets.EMAIL_SUBJECT }}
+          EMAIL_GREETING: ${{ secrets.EMAIL_GREETING }}
           MODE: ${{ github.event_name == 'schedule' && 'deep' || inputs.mode }}
         run: python -m dealhunter --mode "$MODE" ${{ inputs.all && '--all' || '' }}
 

@@ -113,7 +113,8 @@ class Hotels:
                 continue
             picks.append({"name": a.get("accommodation_name", "").strip(), "rating": rating, "reviews": reviews,
                           "night": night, "stay": _eur(deals[0].get("price_per_stay")), "km": km,
-                          "url": deals[0].get("deal_url", ""), "site": deals[0].get("advertiser", "")})
+                          "url": deals[0].get("deal_url", ""), "site": deals[0].get("advertiser", ""),
+                          "where": str(a.get("country_city", "")).strip()})
         if not picks:
             return None
         picks.sort(key=lambda p: (p["night"], -p["rating"]))

@@ -100,7 +100,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.test_email:
         path = os.path.join(os.path.dirname(args.report), "email.html")
         body = open(path).read() if os.path.exists(path) else "<p>Test Bordeaux Deal Hunter</p>"
-        ok = emailer.send("[Test] Bons plans au départ de Bordeaux", body, "Test Bordeaux Deal Hunter")
+        subj = os.getenv("EMAIL_SUBJECT") or "Coup de bambou au départ de Bordeaux"
+        ok = emailer.send(subj, body, "Coups de bambou au départ de Bordeaux")
         print("E-mail OK" if ok else "E-mail KO (voir l'erreur ci-dessus)")
         return 0 if ok else 1
 
@@ -160,6 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     imp, resend = float(dg.get("min_improvement_pct", 10)), int(dg.get("resend_after_days", 10))
     new = {s: [d for d in found[s] if args.all or store.should_alert(d.key, d.value, imp, resend, now)][:caps[s]]
            for s in found}
+    # keep only the very best few overall (exceptional first, then biggest gap to the usual price)
+    max_total = int(dg.get("max_total", 99))
+    ranked = sorted(((d.strong is False, d.ratio, s, i) for s in new for i, d in enumerate(new[s])))[:max_total]
+    keep = {(s, i) for _, _, s, i in ranked}
+    new = {s: [d for i, d in enumerate(new[s]) if (s, i) in keep] for s in new}
 
     notes = ["Miles : données seats.aero en cache, 60 jours maximum. Vérifie sur airfrance.fr avant de transférer "
              "des points (Amex France → Flying Blue 5:4) ; Flying Blue peut mettre un billet en attente.",
@@ -220,16 +226,16 @@ def main(argv: list[str] | None = None) -> int:
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,
              {s: len(v) for s, v in found.items()}, {s: len(v) for s, v in new.items()}, stats)
-    greeting = dg.get("greeting", "")
+    greeting = os.getenv("EMAIL_GREETING") or dg.get("greeting", "")
+    base = os.getenv("EMAIL_SUBJECT") or dg.get("subject", "Coup de bambou au départ de Bordeaux")
     teaser = next((d for sec in ("cash", "awards", "weekend") for d in new.get(sec, [])), None)
-    subject = f"{greeting}, {dg.get('subject_prefix', 'coup de bambou à regarder')}" if greeting else \
-        dg.get("subject_prefix", "Bons plans")
+    subject = base
     if teaser:
         dest = teaser.title.split(" · ")[0].split(" ⇄ ")[-1].split(" → ")[-1]
         price = f"{n_(teaser.price_eur)} €" if teaser.price_eur else ""
         subject += f" : {dest}" + (f" à {price}" if price else "") + \
             (f" (et {total - 1} autre{'s' if total > 2 else ''})" if total > 1 else "")
-    html_body, text_body = emailer.render(new, now, greeting, int(dg.get("travellers", 2)))
+    html_body, text_body = emailer.render(new, now, greeting, int(dg.get("travellers", 2)), home=cfg.city_name(cfg.home))
     with open(os.path.join(os.path.dirname(args.report), "email.html"), "w") as f:
         f.write(html_body)
     if total == 0:

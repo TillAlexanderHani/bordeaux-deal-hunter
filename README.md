@@ -50,7 +50,9 @@ revérifiée tous les 3 jours.
    | `SMTP_USER` | l'adresse Gmail d'envoi |
    | `SMTP_PASSWORD` | le mot de passe d'application (16 caractères) |
    | `ALERT_EMAIL_TO` | les destinataires, séparés par des virgules |
-   | `SMTP_FROM` (optionnel) | ex. `Bons plans Bordeaux <adresse@gmail.com>` |
+   | `SMTP_FROM` (optionnel) | ex. `Coups de bambou <adresse@gmail.com>` |
+   | `EMAIL_SUBJECT` (optionnel) | début de l'objet, ex. `Coup de bambou pour la famille …` (le meilleur deal est ajouté après) |
+   | `EMAIL_GREETING` (optionnel) | la salutation, ex. `Michèle et Hakim` |
 
 3. **Actions → Bordeaux deal scan → Run workflow** : coche « Envoyer le dernier e-mail généré » pour tester l'envoi,
    puis lance un scan `deep`. Ensuite, un scan tourne le lundi, le mercredi et le vendredi (5h47 UTC).

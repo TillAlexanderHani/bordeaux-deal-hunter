@@ -95,14 +95,15 @@ fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business =
 
 # ---------------------------------------------------------------------------
 [digest]
-max_cash = 3
-max_weekends = 3
-max_awards = 2
+max_cash = 2
+max_weekends = 2
+max_awards = 1
+max_total = 3                      # au plus 3 deals par e-mail, les meilleurs toutes rubriques confondues
 travellers = 2                     # prix affiché aussi « pour vous deux »
-greeting = "Michèle et Hakim"
+greeting = "Michèle et Hakim"     # remplaçable par le secret EMAIL_GREETING
 resend_after_days = 14
 min_improvement_pct = 10
-subject_prefix = "coup de bambou à regarder"
+subject = "Coup de bambou au départ de Bordeaux"   # remplaçable par le secret EMAIL_SUBJECT
 
 [fx]
 USD = 0.91
@@ -127,4 +128,4 @@ enabled = true
 min_rating = 8.0                   # note des voyageurs sur 10
 min_reviews = 100
 max_km = 3.0                       # distance du centre-ville
-count = 3
+count = 2

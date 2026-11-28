@@ -265,10 +265,8 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
         via = f", escale à {cfg.city_name(cfg.city_of(hubs[0]))}" if hubs else ", vol direct"
         lines = [f"{tag}{n(t.price_eur)} € aller-retour par personne (habituellement ~{n(round_to(u, 10))} € "
                  f"sur cette ligne{eco_note})",
-                 f"Par exemple du {names.day(t.out_date)} au {names.day(t.back_date)} {t.back_date.year}"
-                 f" · {names.airlines(t.carriers)}{via}"]
-        if xp:
-            lines.append(f"Rapporte environ {xp} XP Flying Blue par personne")
+                 f"Par exemple du {names.day(t.out_date)} au {names.day(t.back_date)} {t.back_date.year}",
+                 f"{names.airlines(t.carriers)}{via}" + (f" · environ {xp} XP Flying Blue" if xp else "")]
         title = f"{cfg.city_name(o)} ⇄ {cfg.city_name(d)} · {CABIN_FR.get(cabin, cabin)}"
         deal = Deal("cash", f"cash|{cabin}|{o}|{d}|{t.window}", t.price_eur, ratio, title, lines,
                     [("Voir ce vol sur Google Vols", L.google_flights(t.origin, t.dest, t.out_date, t.back_date,
