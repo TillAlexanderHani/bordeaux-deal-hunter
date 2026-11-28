@@ -125,9 +125,11 @@ class CashTest(unittest.TestCase):
     def test_economy_error_fare_with_xp_and_hub(self):
         ds = D.cash_deals(cfg(), self.eco() + [self.rt(300, "2027-10")], store(), TODAY, record=True)
         self.assertEqual(len(ds), 1)
-        self.assertIn("Erreur de prix probable", ds[0].lines[0])
-        self.assertIn("via Amsterdam", ds[0].lines[1])
-        self.assertIn("UXP", ds[0].lines[2])
+        self.assertIn("Prix exceptionnel", ds[0].lines[0])
+        self.assertIn("escale à Amsterdam", ds[0].lines[1])
+        self.assertIn("XP Flying Blue", ds[0].lines[2])
+        self.assertIn("Air France · KLM", ds[0].badge)
+        self.assertIn("google.com/travel/flights", ds[0].links[0][1])
 
     def test_normal_prices_no_deal(self):
         self.assertEqual(D.cash_deals(cfg(), self.eco(), store(), TODAY, record=False), [])
@@ -162,8 +164,8 @@ class WeekendTest(unittest.TestCase):
                             taxes_eur=25 if w == 3 else 80, url="r"))
         ds = D.weekend_deals(c, legs, store(), TODAY, record=True)
         self.assertEqual(len(ds), 1)
-        self.assertIn("45 € A/R", ds[0].lines[0])
-        self.assertIn("Lisbonne", ds[0].title)
+        self.assertIn("45 € aller-retour", ds[0].lines[0])
+        self.assertIn("Bordeaux ⇄ Lisbonne", ds[0].title)
 
 
 class PlumbingTest(unittest.TestCase):

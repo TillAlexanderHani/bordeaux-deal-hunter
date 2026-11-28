@@ -124,3 +124,20 @@ class Skiplagged:
         log.info("skiplagged: %d calls, %d ok, %d failed, %d legs",
                  self.calls, self.breaker.ok, self.breaker.failed, len(legs))
         return legs
+
+
+    def cheapest_flight(self, src: str, dst: str, date: dt.date) -> dict | None:
+        """Cheapest flight of the day with airline and times (1 call). None if unavailable."""
+        try:
+            r = self._client().call("sk_flights_search", {
+                "origin": src, "destination": dst, "departureDate": date.isoformat(),
+                "currency": "EUR", "sort": "price", "limit": 3, "includeHiddenCity": False})
+            f = (r.get("flights") or [])[0]
+        except Exception as e:  # noqa: BLE001
+            log.debug("skiplagged flight %s->%s %s failed: %s", src, dst, date, e)
+            return None
+        finally:
+            time.sleep(self.interval)
+        dep = (f.get("departure") or {}).get("dateTime", "")
+        return {"airline": f.get("airlines", ""), "time": dep[11:16], "stops": f.get("layovers", 0),
+                "price": (f.get("price") or {}).get("amount")}

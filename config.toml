@@ -18,11 +18,12 @@ cabins = ["M", "W", "C"]           # économie, premium, business
 months_ahead = 11
 window_months = 3
 interval_s = 1.5
-rotate = 3                         # destinations réparties sur 3 jours (limite Kiwi ~200 requêtes/jour)
-deal_ratio = 0.65                  # économie : au moins 35 % sous le prix habituel de la route
-error_ratio = 0.45                 # « erreur de prix probable »
+rotate = 3                         # destinations réparties sur les 3 scans de la semaine (limite Kiwi)
+scan_days = [0, 2, 4]              # lundi, mercredi, vendredi (doit suivre le planning GitHub)
+deal_ratio = 0.55                  # économie : au moins 45 % sous le prix habituel de la route
+error_ratio = 0.40                 # « prix exceptionnel »
 # Premium / business : seulement si c'est exceptionnel ET proche du prix d'un billet éco
-premium_deal_ratio = 0.55
+premium_deal_ratio = 0.50
 premium_max_vs_economy = 1.6       # premium au plus 1,6 x le prix éco habituel de la même route
 business_max_vs_economy = 2.0
 
@@ -50,17 +51,17 @@ business = [15, 24, 30, 36]
 first = [20, 40, 50, 60]
 
 # ---------------------------------------------------------------------------
-# 2. Week-ends depuis Bordeaux (toutes compagnies, low-cost compris)
+# 2. Escapades courtes depuis Bordeaux : 1 à 3 nuits, n'importe quel jour (toutes compagnies)
 # ---------------------------------------------------------------------------
 [weekend]
 enabled = true
 horizon_days = 120
-out_days = [3, 4]                  # jeudi, vendredi
-back_days = [6, 0]                 # dimanche, lundi
-min_nights = 2
+out_days = [0, 1, 2, 3, 4, 5, 6]   # tous les jours (retraités)
+back_days = [0, 1, 2, 3, 4, 5, 6]
+min_nights = 1
 max_nights = 3
-max_price_eur = 150
-min_discount_pct = 35
+max_price_eur = 120
+min_discount_pct = 45
 interval_s = 5.0
 destinations = ["LIS", "OPO", "FAO", "FNC", "MAD", "BCN", "PMI", "IBZ", "AGP", "SVQ", "VLC", "TFS",
                 "ROM", "MIL", "VCE", "NAP", "FLR", "CTA", "PMO", "BRI", "CAG", "ATH", "MLA",
@@ -93,12 +94,14 @@ fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business =
 
 # ---------------------------------------------------------------------------
 [digest]
-max_cash = 4
-max_weekends = 3
-max_awards = 2
+max_cash = 2
+max_weekends = 2
+max_awards = 1
+travellers = 2                     # prix affiché aussi « pour vous deux »
+greeting = "Michèle et Hakim"
 resend_after_days = 14
 min_improvement_pct = 10
-subject_prefix = "Bons plans au départ de Bordeaux"
+subject_prefix = "coup de bambou à regarder"
 
 [fx]
 USD = 0.91

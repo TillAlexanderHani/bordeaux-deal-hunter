@@ -59,7 +59,8 @@ class KiwiSkyTeam:
             items = [(d, "long", int(self.c.get("min_nights", 5)), int(self.c.get("max_nights", 21)), None)
                      for d in self.c.get("destinations", [])]
         rot = max(1, int(self.c.get("rotate", 1)))
-        k = today.toordinal() % rot
+        days = sorted(self.c.get("scan_days", []))
+        k = days.index(today.weekday()) % rot if today.weekday() in days else today.toordinal() % rot
         return [x for i, x in enumerate(items) if i % rot == k]
 
     def _one(self, dest: str, haul: str, nmin: int, nmax: int, start: dt.date, end: dt.date,

@@ -18,6 +18,16 @@ from .config import Config
 from .models import Deal, Leg, RoundTrip
 from .names import SKYTEAM, n
 from .store import Store
+from urllib.parse import quote
+
+
+def google_flights(o: str, d: str, d1: dt.date, d2: dt.date | None = None) -> str:
+    """Google Vols with airports and dates already filled in (round trip when d2 is given)."""
+    q = f"Flights from {o} to {d} on {d1.isoformat()}" + (f" through {d2.isoformat()}" if d2 else " one way")
+    return "https://www.google.com/travel/flights?hl=fr&gl=FR&curr=EUR&q=" + quote(q)
+
+
+AF_KL = {"AF", "KL"}
 
 log = logging.getLogger(__name__)
 CABIN_FR = {"economy": "Économie", "premium": "Premium", "business": "Business", "first": "Première"}
@@ -164,11 +174,11 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
             tail.append(via)
         if tail:
             lines.append(" · ".join(tail))
-        links = [("Voir sur seats.aero", first.url)]
-        if out and back:
-            links = [("Aller", out[1]["legs"][0].url), ("Retour", back[1]["legs"][0].url)]
+        links = [("Chercher sur airfrance.fr (Réserver avec des Miles)", "https://wwws.airfrance.fr/")]
         deals.append(Deal("awards", f"award|{cabin}|{far}|{main['floor']}", main["floor"], main["ratio"],
                           title, lines, links))
+        deals[-1].badge_kind = "miles"
+        deals[-1].badge = "Billet Prime Flying Blue — payé en miles, ne rapporte pas d'XP"
         deals[-1].strong = main["strong"]
         deals[-1].both = bool(out and back)
 
@@ -256,22 +266,25 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
                 continue
             eco_note = f" · presque le prix d'un éco (~{n(round_to(eco, 10))} € d'habitude)"
         xp, uxp = xp_of(cfg, t)
-        tag = "Erreur de prix probable — " if ratio <= error_ratio else ""
+        tag = "Prix exceptionnel — " if ratio <= error_ratio else ""
         hubs = [s[1] for s in t.segments[:2] if s[1] not in cfg.expand(d) and s[1] != t.origin][:1]
-        via = f" via {cfg.city_name(cfg.city_of(hubs[0]))}" if hubs else ""
-        lines = [f"{tag}{n(t.price_eur)} € aller-retour (habituellement ~{n(round_to(u, 10))} €, "
+        via = f", escale à {cfg.city_name(cfg.city_of(hubs[0]))}" if hubs else ", vol direct"
+        lines = [f"{tag}{n(t.price_eur)} € aller-retour (au lieu de ~{n(round_to(u, 10))} € d'habitude, "
                  f"−{100 * (1 - ratio):.0f} %){eco_note}",
-                 f"Ex. {names.day(t.out_date)} → {names.day(t.back_date)} {t.back_date.year}"
+                 f"Par exemple du {names.day(t.out_date)} au {names.day(t.back_date)} {t.back_date.year}"
                  f" · {names.airlines(t.carriers)}{via}"]
         if xp:
-            lines.append(f"≈ {xp} XP Flying Blue" + (f" (dont {uxp} UXP)" if uxp else "") +
-                         f" · {t.price_eur / xp:.0f} € par XP")
+            lines.append(f"Rapporte environ {xp} XP Flying Blue par personne")
         title = f"{cfg.city_name(o)} ⇄ {cfg.city_name(d)} · {CABIN_FR.get(cabin, cabin)}"
         deal = Deal("cash", f"cash|{cabin}|{o}|{d}|{t.window}", t.price_eur, ratio, title, lines,
-                    [("Voir le vol", t.url)])
+                    [("Voir les prix sur Google Vols", google_flights(t.origin, t.dest, t.out_date, t.back_date))])
         deal.strong = ratio <= error_ratio
         deal.haul = getattr(t, "haul", "long")
         deal.cabin = cabin
+        deal.price_eur = t.price_eur
+        deal.badge_kind = "skyteam"
+        deal.badge = ("Air France · KLM" if set(t.carriers) <= AF_KL else "Alliance SkyTeam") + \
+            " — compte pour Flying Blue"
         deals.append(deal)
     # economy first (what the parents prefer), then by size of the discount
     deals.sort(key=lambda x: (0 if x.cabin == "economy" else 1, x.ratio))
@@ -338,11 +351,17 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
             if l.kind == "award":
                 return f"{n(l.miles)} miles + {n(l.taxes_eur)} € ({names.airlines(l.carriers)})"
             return f"{n(l.taxes_eur)} €"
-        lines = [f"{n(total)} € A/R (habituellement ~{n(round_to(usual, 5))} €, −{100 * (1 - ratio):.0f} %)",
-                 f"Aller {part(o)} · retour {part(r)}"]
-        deals.append(Deal("weekend", f"weekend|{d}|{d1}|{d2}", total, ratio,
-                          f"{cfg.city_name(d)} · {names.day(d1)} → {names.day(d2)}", lines,
-                          [("Aller", o.url), ("Retour", r.url)]))
+        nights = (d2 - d1).days
+        lines = [f"{n(total)} € aller-retour (au lieu de ~{n(round_to(usual, 5))} € d'habitude, "
+                 f"−{100 * (1 - ratio):.0f} %)",
+                 f"Du {names.day(d1)} au {names.day(d2)} · {nights} nuit{'s' if nights > 1 else ''} sur place"]
+        deal = Deal("weekend", f"weekend|{d}|{d1}|{d2}", total, ratio,
+                    f"{cfg.city_name(home)} ⇄ {cfg.city_name(d)}", lines,
+                    [("Voir les prix sur Google Vols", google_flights(o.origin, o.dest, d1, d2))])
+        deal.price_eur = total
+        deal.meta = {"src": o.origin, "dst": o.dest, "back_src": r.origin, "d1": d1.isoformat(),
+                     "d2": d2.isoformat(), "award": o.kind == "award" or r.kind == "award"}
+        deals.append(deal)
     deals.sort(key=lambda x: x.ratio)
     log.info("weekends: %d deals", len(deals))
     return deals

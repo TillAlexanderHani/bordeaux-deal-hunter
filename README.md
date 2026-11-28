@@ -20,8 +20,8 @@ SkyTeam, jusqu'à 11 mois à l'avance.
   d'un billet éco (premium ≤ 1,6 fois, business ≤ 2 fois le prix éco habituel).
 - XP et UXP Flying Blue gagnés (estimation), avec le coût par XP.
 
-**2. Week-ends depuis Bordeaux** (3 maximum) — 2 ou 3 nuits, départ jeudi ou vendredi, retour dimanche ou lundi,
-toutes compagnies (low-cost compris), jusqu'à 4 mois, moins de 150 € et au moins 35 % sous le prix habituel.
+**2. Escapades courtes** (2 maximum) — 1 à 3 nuits, n'importe quel jour de la semaine,
+toutes compagnies, jusqu'à 4 mois, moins de 120 € et au moins 45 % sous le prix habituel. La compagnie et l'heure de départ sont vérifiées.
 
 **3. Billet Prime exceptionnel** (2 maximum, rare) — seulement les vraies anomalies Flying Blue (prix en miles très
 en dessous du plancher habituel), au départ de Bordeaux ou de Paris (TGV). Un membre Flying Blue peut
@@ -53,7 +53,7 @@ revérifiée tous les 3 jours.
    | `SMTP_FROM` (optionnel) | ex. `Bons plans Bordeaux <adresse@gmail.com>` |
 
 3. **Actions → Bordeaux deal scan → Run workflow** : coche « Envoyer le dernier e-mail généré » pour tester l'envoi,
-   puis lance un scan `deep`. Ensuite, un scan tourne chaque matin (5h47 UTC).
+   puis lance un scan `deep`. Ensuite, un scan tourne le lundi, le mercredi et le vendredi (5h47 UTC).
 
 Astuce : mets d'abord **ta propre adresse** dans `ALERT_EMAIL_TO` pour valider pendant quelques jours, puis ajoute
 celles de tes parents.

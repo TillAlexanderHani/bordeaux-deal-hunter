@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import deals as D
 from . import digest, emailer, notify
+from . import names
+from .names import n as n_
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
 from .models import Leg, RoundTrip
@@ -169,17 +171,39 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
 
+    # short trips: look up airline + departure time, only for the few deals actually sent (2 calls each)
+    if new.get("weekend"):
+        sk = Skiplagged(cfg)
+        for d in new["weekend"]:
+            m = d.meta
+            out = sk.cheapest_flight(m["src"], m["dst"], dt.date.fromisoformat(m["d1"]))
+            back = sk.cheapest_flight(m["dst"], cfg.home, dt.date.fromisoformat(m["d2"]))
+            found_names = [x["airline"] for x in (out, back) if x and x.get("airline")]
+            if found_names:
+                d.badge_kind, d.badge = names.carrier_badge(found_names)
+                times = []
+                if out and out.get("time"):
+                    times.append(f"aller {out['airline']} à {out['time'].replace(':', 'h').lstrip('0')}")
+                if back and back.get("time"):
+                    times.append(f"retour {back['airline']} à {back['time'].replace(':', 'h').lstrip('0')}")
+                if times:
+                    d.lines.append("Vols les moins chers : " + ", ".join(times))
+            else:
+                d.badge_kind, d.badge = "lowcost", "Compagnie à vérifier sur Google Vols"
+
     total = sum(map(len, new.values()))
     log.info("mode %s | found %s | new %s | calls %s", args.mode,
              {s: len(v) for s, v in found.items()}, {s: len(v) for s, v in new.items()}, stats)
-    prefix = dg.get("subject_prefix", "Bons plans")
+    greeting = dg.get("greeting", "")
     teaser = next((d for sec in ("cash", "awards", "weekend") for d in new.get(sec, [])), None)
-    subject = prefix
+    subject = f"{greeting}, {dg.get('subject_prefix', 'coup de bambou à regarder')}" if greeting else \
+        dg.get("subject_prefix", "Bons plans")
     if teaser:
         dest = teaser.title.split(" · ")[0].split(" ⇄ ")[-1].split(" → ")[-1]
-        price = teaser.lines[0].split(" (")[0].replace("Erreur de prix probable — ", "").replace("Anomalie — ", "")
-        subject = f"{prefix} : {dest} {price}" + (f" et {total - 1} autre{'s' if total > 2 else ''}" if total > 1 else "")
-    html_body, text_body = emailer.render(new, now, prefix)
+        price = f"{n_(teaser.price_eur)} €" if teaser.price_eur else ""
+        subject += f" : {dest}" + (f" à {price}" if price else "") + \
+            (f" (et {total - 1} autre{'s' if total > 2 else ''})" if total > 1 else "")
+    html_body, text_body = emailer.render(new, now, greeting, int(dg.get("travellers", 2)))
     with open(os.path.join(os.path.dirname(args.report), "email.html"), "w") as f:
         f.write(html_body)
     if total == 0:

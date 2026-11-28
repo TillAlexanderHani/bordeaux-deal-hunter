@@ -70,3 +70,7 @@ class Deal:
     lines: list[str]
     links: list[tuple[str, str]] = field(default_factory=list)   # (label, url)
     strong: bool = False      # a real anomaly (vs a good deal)
+    badge: str = ""           # "Air France · KLM — compte pour Flying Blue" / "Low-cost (...)"
+    badge_kind: str = ""      # "skyteam" | "lowcost" | "miles"
+    price_eur: float = 0.0    # per person, for the "pour vous deux" line
+    meta: dict = field(default_factory=dict)

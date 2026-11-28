@@ -82,9 +82,14 @@ def airlines(codes) -> str:
     return " / ".join(seen)
 
 
+JOURS_LONG = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+             "novembre", "décembre"]
+
+
 def day(d) -> str:
-    """'ven 12 déc.'"""
-    return f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]}"
+    """'vendredi 12 décembre' (written out: easier to read)."""
+    return f"{JOURS_LONG[d.weekday()]} {d.day} {MOIS_LONG[d.month - 1]}"
 
 
 def date_list(dates, limit: int = 8) -> str:
@@ -111,3 +116,21 @@ def n(x: float) -> str:
 def a(city_name: str) -> str:
     """'à Paris', 'à Amsterdam' — for 'jusqu'à'."""
     return f"à {city_name}"
+
+
+SKYTEAM_NAMES = {"Air France", "KLM", "Delta", "Delta Air Lines", "Korean Air", "Aeromexico", "Aeroméxico",
+                 "Air Europa", "SAS", "Kenya Airways", "Saudia", "Tarom", "Vietnam Airlines", "Virgin Atlantic",
+                 "China Airlines", "China Eastern", "Middle East Airlines", "Garuda Indonesia", "Xiamen Air",
+                 "Aerolineas Argentinas", "Aerolíneas Argentinas", "HOP!"}
+
+
+def carrier_badge(airline_names: list[str]) -> tuple[str, str]:
+    """('skyteam'|'lowcost', label) from airline names returned by Skiplagged."""
+    names_ = [a.strip() for x in airline_names for a in x.replace("&", ",").split(",") if a.strip()]
+    if names_ and all(a in SKYTEAM_NAMES for a in names_):
+        main = "Air France · KLM" if all(a in ("Air France", "KLM", "HOP!") for a in names_) else "Alliance SkyTeam"
+        return "skyteam", f"{main} — compte pour Flying Blue"
+    if any("Transavia" in a for a in names_):
+        return "lowcost", "Transavia — compagnie à bas prix du groupe Air France-KLM, bagage en supplément"
+    label = ", ".join(dict.fromkeys(names_)) or "compagnie à bas prix"
+    return "lowcost", f"Low-cost ({label}) — pas de miles, bagage en supplément"
