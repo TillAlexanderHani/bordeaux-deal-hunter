@@ -8,22 +8,22 @@ Dérivé de `skyteam-deal-hunter` (version Londres), qui reste indépendant.
 
 ## Ce que contient l'e-mail
 
-Il n'est envoyé que s'il y a de **nouveaux** bons plans. Un deal déjà envoyé ne revient que s'il baisse
+Il n'est envoyé que s'il y a de **nouveaux** bons plans (5 au maximum). Un deal déjà envoyé ne revient que s'il baisse
 d'au moins 10 % ou au bout de 14 jours.
 
-**1. Méga deals Air France · KLM · SkyTeam** (4 maximum) — allers-retours payés, uniquement sur des compagnies
+**1. Air France · KLM · SkyTeam** (2 maximum) — allers-retours payés, uniquement sur des compagnies
 SkyTeam, jusqu'à 11 mois à l'avance.
 - Long-courriers (5 à 21 nuits) et moyen-courriers (2 à 10 nuits), via Paris ou Amsterdam.
-- Économie en priorité : signalé quand le prix est au moins 35 % sous le prix habituel de la route
-  (« prix exceptionnel » à −55 %).
-- Premium et business : seulement si la réduction est forte (−45 %) **et** que le prix reste proche
+- Économie en priorité : signalé quand le prix est au moins 45 % sous le prix habituel de la route
+  (« prix exceptionnel » à −60 %).
+- Premium et business : seulement si la réduction est forte (−50 %) **et** que le prix reste proche
   d'un billet éco (premium ≤ 1,6 fois, business ≤ 2 fois le prix éco habituel).
-- XP et UXP Flying Blue gagnés (estimation), avec le coût par XP.
+- XP Flying Blue gagnés (estimation), prix pour deux, lien Google Vols avec les dates déjà remplies.
 
 **2. Escapades courtes** (2 maximum) — 1 à 3 nuits, n'importe quel jour de la semaine,
 toutes compagnies, jusqu'à 4 mois, moins de 120 € et au moins 45 % sous le prix habituel. La compagnie et l'heure de départ sont vérifiées.
 
-**3. Billet Prime exceptionnel** (2 maximum, rare) — seulement les vraies anomalies Flying Blue (prix en miles très
+**3. Billet Prime exceptionnel** (1 maximum, rare) — seulement les vraies anomalies Flying Blue (prix en miles très
 en dessous du plancher habituel), au départ de Bordeaux ou de Paris (TGV). Un membre Flying Blue peut
 réserver un billet Prime pour un proche avec ses miles.
 
