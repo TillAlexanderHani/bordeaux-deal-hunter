@@ -1,0 +1,74 @@
+# Bordeaux Deal Hunter
+
+Les meilleurs prix **au départ de Bordeaux**, envoyés par **e-mail**, 100 % gratuit.
+Pensé pour des voyageurs Flying Blue qui préfèrent **payer leurs billets** (ils rapportent des XP)
+plutôt que d'utiliser des miles, et qui voyagent surtout en économie.
+
+Dérivé de `skyteam-deal-hunter` (version Londres), qui reste indépendant.
+
+## Ce que contient l'e-mail
+
+Il n'est envoyé que s'il y a de **nouveaux** bons plans. Un deal déjà envoyé ne revient que s'il baisse
+d'au moins 10 % ou au bout de 14 jours.
+
+**1. Méga deals Air France · KLM · SkyTeam** (4 maximum) — allers-retours payés, uniquement sur des compagnies
+SkyTeam, jusqu'à 11 mois à l'avance.
+- Long-courriers (5 à 21 nuits) et moyen-courriers (2 à 10 nuits), via Paris ou Amsterdam.
+- Économie en priorité : signalé quand le prix est au moins 35 % sous le prix habituel de la route
+  (« prix exceptionnel » à −55 %).
+- Premium et business : seulement si la réduction est forte (−45 %) **et** que le prix reste proche
+  d'un billet éco (premium ≤ 1,6 fois, business ≤ 2 fois le prix éco habituel).
+- XP et UXP Flying Blue gagnés (estimation), avec le coût par XP.
+
+**2. Week-ends depuis Bordeaux** (3 maximum) — 2 ou 3 nuits, départ jeudi ou vendredi, retour dimanche ou lundi,
+toutes compagnies (low-cost compris), jusqu'à 4 mois, moins de 150 € et au moins 35 % sous le prix habituel.
+
+**3. Billet Prime exceptionnel** (2 maximum, rare) — seulement les vraies anomalies Flying Blue (prix en miles très
+en dessous du plancher habituel), au départ de Bordeaux ou de Paris (TGV). Un membre Flying Blue peut
+réserver un billet Prime pour un proche avec ses miles.
+
+## Sources (gratuites)
+
+| Rubrique | Source | Horizon |
+|---|---|---|
+| Cash SkyTeam | [Kiwi.com](https://mcp.kiwi.com) (MCP), filtré sur SkyTeam | 11 mois |
+| Week-ends | [Skiplagged](https://mcp.skiplagged.com/mcp) (MCP) | 4 mois |
+| Billets Prime | [seats.aero](https://seats.aero/mcp) (MCP, anonyme) | 60 jours |
+
+Kiwi bloque après ~200 requêtes par jour : les destinations sont réparties sur 3 jours. Chaque route est donc
+revérifiée tous les 3 jours.
+
+## Mise en route
+
+1. **Une adresse Gmail d'envoi** (idéalement dédiée) avec la validation en deux étapes activée, puis un
+   **mot de passe d'application** : https://myaccount.google.com/apppasswords
+2. Dans le dépôt GitHub (privé) : **Settings → Secrets and variables → Actions**
+
+   | Secret | Valeur |
+   |---|---|
+   | `SMTP_HOST` | `smtp.gmail.com` |
+   | `SMTP_USER` | l'adresse Gmail d'envoi |
+   | `SMTP_PASSWORD` | le mot de passe d'application (16 caractères) |
+   | `ALERT_EMAIL_TO` | les destinataires, séparés par des virgules |
+   | `SMTP_FROM` (optionnel) | ex. `Bons plans Bordeaux <adresse@gmail.com>` |
+
+3. **Actions → Bordeaux deal scan → Run workflow** : coche « Envoyer le dernier e-mail généré » pour tester l'envoi,
+   puis lance un scan `deep`. Ensuite, un scan tourne chaque matin (5h47 UTC).
+
+Astuce : mets d'abord **ta propre adresse** dans `ALERT_EMAIL_TO` pour valider pendant quelques jours, puis ajoute
+celles de tes parents.
+
+## Réglages (`config.toml`)
+
+- `skyteam_cash.long` / `skyteam_cash.medium` : destinations et durées de séjour.
+- `skyteam_cash.deal_ratio`, `premium_max_vs_economy`, `business_max_vs_economy` : sensibilité.
+- `weekend` : destinations, jours, nuits, prix maximum, réduction minimale.
+- `digest` : nombre de deals par rubrique, objet de l'e-mail, anti-doublon.
+
+## En local
+
+```bash
+pip install -r requirements.txt
+python -m dealhunter --mode deep --dry-run --all   # scan complet, écrit reports/email.html sans rien envoyer
+python -m unittest discover -s tests
+```
