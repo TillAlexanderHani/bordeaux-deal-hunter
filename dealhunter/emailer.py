@@ -129,8 +129,9 @@ def render(deals: dict[str, list[Deal]], now: dt.datetime, greeting: str = "", t
                 text.append("Où dormir : " + " ; ".join(f"{p['name']} {p['rating']}/10, {_money(p['night'])} €/nuit"
                                                        for p in d.hotels["picks"]))
             text.append("")
-    how = ("Le bouton ouvre Google Vols avec les dates et les deux passagers déjà remplis ; il suffit ensuite de "
-           "choisir le vol puis « Réserver ». Les prix indiqués sont les tarifs les plus bas, souvent sans bagage en soute.")
+    how = ("Le bouton ouvre Google Vols avec les dates déjà remplies, pour une personne : vous voyez le même prix "
+           "que dans ce message, puis vous passez à 2 voyageurs. Il suffit ensuite de choisir le vol et « Réserver ». "
+           "Les prix indiqués sont les tarifs les plus bas, souvent sans bagage en soute.")
     bye = "Bons voyages !"
     foot = f"Prix relevés le {_date(now)}."
     body = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">

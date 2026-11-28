@@ -34,7 +34,7 @@ def _leg(date: dt.date, o: str, d: str, airlines: list[str] | None = None) -> by
 CABIN_CODE = {"economy": 1, "premium": 2, "business": 3, "first": 4}
 
 
-def google_flights(o: str, d: str, d1: dt.date, d2: dt.date | None = None, adults: int = 2,
+def google_flights(o: str, d: str, d1: dt.date, d2: dt.date | None = None, adults: int = 1,
                    cabin: str = "economy", airlines: list[str] | None = None) -> str:
     msg = _field(3, 2, _leg(d1, o, d, airlines))
     if d2:
@@ -48,7 +48,7 @@ def google_flights(o: str, d: str, d1: dt.date, d2: dt.date | None = None, adult
 
 
 # --- airlines ------------------------------------------------------------------------------
-def easyjet(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 2) -> str:
+def easyjet(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 1) -> str:
     q = {"lang": "FR", "dep": o, "dest": d, "dd": d1.isoformat(), "apax": adults, "cpax": 0, "ipax": 0,
          "isOneWay": "off" if d2 else "on"}
     if d2:
@@ -56,7 +56,7 @@ def easyjet(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 2) ->
     return "https://www.easyjet.com/deeplink?" + urlencode(q)
 
 
-def ryanair(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 2) -> str:
+def ryanair(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 1) -> str:
     q = {"adults": adults, "teens": 0, "children": 0, "infants": 0, "dateOut": d1.isoformat(),
          "isConnectedFlight": "false", "isReturn": "true" if d2 else "false", "discount": 0,
          "originIata": o, "destinationIata": d}
@@ -65,7 +65,7 @@ def ryanair(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 2) ->
     return "https://www.ryanair.com/fr/fr/trip/flights/select?" + urlencode(q)
 
 
-def afkl(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 2, cabin: str = "economy",
+def afkl(o: str, d: str, d1: dt.date, d2: dt.date | None, adults: int = 1, cabin: str = "economy",
          site: str = "https://wwws.airfrance.fr") -> str:
     conn = f"{o}:A-{d1:%Y%m%d}>{d}:A" + (f"-{d2:%Y%m%d}>{o}:A" if d2 else "")
     pax = f"{adults}:0:0:0:0:0:0:0"
