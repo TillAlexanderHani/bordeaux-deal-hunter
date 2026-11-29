@@ -237,8 +237,8 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
     for (cabin, o, d), ts in by_route.items():
         prices = [t.price_eur for t in ts]
         usual_hist, _ = store.usual("cash_rt", cabin, o, d, today)
-        if record:
-            store.record_min("cash_rt", cabin, o, d, min(prices), today)
+        if record:   # remember the TYPICAL price of the route, not its cheapest one (a deal must not become the norm)
+            store.record_min("cash_rt", cabin, o, d, statistics.median(prices), today)
         ref = prices + ([usual_hist] if usual_hist else [])
         if len(ref) >= 3:
             usual[(cabin, o, d)] = statistics.median(ref)
@@ -339,7 +339,7 @@ def weekend_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date, re
         usual_hist, _ = store.usual("weekend", "economy", home, d, today)
         usual = statistics.median(list(per_weekend.values()) + ([usual_hist] if usual_hist else []))
         if record:
-            store.record_min("weekend", "economy", home, d, min(totals), today)
+            store.record_min("weekend", "economy", home, d, statistics.median(list(per_weekend.values())), today)
         total, d1, d2, o, r = min(combos)
         ratio = total / usual
         if total > float(w.get("max_price_eur", 180)) or 100 * (1 - ratio) < float(w.get("min_discount_pct", 30)):

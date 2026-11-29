@@ -77,3 +77,16 @@ def booking_hotels(city: str, checkin: dt.date, checkout: dt.date, adults: int =
     q = {"ss": f"{hotel}, {city}" if hotel else city, "checkin": checkin.isoformat(), "checkout": checkout.isoformat(),
          "group_adults": adults, "no_rooms": 1, "group_children": 0, "lang": "fr"}
     return "https://www.booking.com/searchresults.fr.html?" + urlencode(q)
+
+
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December"]
+
+
+def google_hotels(hotel: str, city_en: str, checkin: dt.date, checkout: dt.date) -> str:
+    """Google Hotels on this hotel with the stay dates filled in. Dates must be written in English
+    inside the query (checked in a browser: the checkin/checkout URL parameters are ignored)."""
+    def d(x: dt.date) -> str:
+        return f"{MONTHS_EN[x.month - 1]} {x.day} {x.year}"
+    q = f"{hotel} {city_en} {d(checkin)} to {d(checkout)}"
+    return "https://www.google.com/travel/search?" + urlencode({"q": q, "hl": "fr", "gl": "FR", "curr": "EUR"})

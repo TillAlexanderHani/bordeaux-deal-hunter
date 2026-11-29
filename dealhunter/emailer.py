@@ -73,10 +73,10 @@ def _hotels_block(h: dict | None, travellers: int, stay: tuple | None = None) ->
 
 
 def _booking(p: dict, stay: tuple | None, travellers: int) -> str:
-    if not stay:
+    """Google Hotels on this place, dates filled in (Booking.com links lose the hotel and the dates)."""
+    if not stay or len(stay) < 3:
         return p.get("url", "")
-    where = p.get("where") or ""
-    return L.booking_hotels(where, stay[0], stay[1], travellers, hotel=p["name"])
+    return L.google_hotels(p["name"], stay[2], stay[0], stay[1])
 
 
 def _title(d: Deal, home: str) -> str:
@@ -127,7 +127,9 @@ def _card(d: Deal, travellers: int, home: str = "Bordeaux") -> str:
 def _stay(d: Deal):
     m = d.meta or {}
     try:
-        return dt.date.fromisoformat(m["checkin"]), dt.date.fromisoformat(m["checkout"])
+        from .hotels import centres
+        city_en = centres().get(m.get("city", ""), {}).get("q", "")
+        return dt.date.fromisoformat(m["checkin"]), dt.date.fromisoformat(m["checkout"]), city_en
     except (KeyError, ValueError):
         return None
 
