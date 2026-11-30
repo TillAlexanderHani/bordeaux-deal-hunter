@@ -22,6 +22,10 @@ SECTIONS = [
     ("miles", "Avec les miles Flying Blue", "Rare. Un billet Prime peut être réservé pour un proche avec ses miles."),
 ]
 BADGE = {"skyteam": ("#eef2fa", "#14213d"), "lowcost": ("#f7f1e8", "#7a5a2e"), "miles": ("#eef5f0", "#2f5d46")}
+# airline name colour at the top of each card
+AIRLINE_COLOUR = {"easyjet": "#e0610e", "ryanair": "#0d3a8c", "volotea": "#b0187a", "vueling": "#b8860b",
+                  "transavia": "#00a16b", "air france": "#0b2f7a", "klm": "#0a7ec2"}
+KIND_COLOUR = {"skyteam": "#0b2f7a", "lowcost": "#c2570c", "miles": "#2f5d46"}
 # Quiet, premium palette: deep navy ink, one blue for destinations, a thin gold line for detail.
 INK, MUTED, LINE, BG, CARD, BUTTON, HOT = "#14213d", "#5c6475", "#e6e2d8", "#f4f3ef", "#ffffff", "#14213d", "#9c2f2f"
 DEST = "#1f5fbf"
@@ -90,37 +94,78 @@ def _title(d: Deal, home: str) -> str:
             f'{_esc(origin)} <span style="color:{GOLD}">–</span> <span style="color:{DEST}">{_esc(dest)}</span></div>{cabin}')
 
 
+def _airline_row(d: Deal) -> str:
+    """'EASYJET · low-cost, sans miles' — the airline in its colour, then what it means."""
+    m = d.meta or {}
+    rest = d.badge.split(" · ")[-1] if d.badge else ""
+    name = m.get("airline") or (d.badge.rsplit(" · ", 1)[0] if " · " in d.badge else d.badge)
+    low = name.lower()
+    colour = next((c for k, c in AIRLINE_COLOUR.items() if k in low), KIND_COLOUR.get(d.badge_kind, INK))
+    if not name:
+        return ""
+    return (f'<div style="font-family:{SANS};font-size:13px;letter-spacing:.06em">'
+            f'<span style="font-weight:800;text-transform:uppercase;color:{colour}">{_esc(name)}</span>'
+            + (f' <span style="color:{MUTED}">· {_esc(rest)}</span>' if rest and rest != name else "") + '</div>')
+
+
+def _dates_block(d: Deal, line: str | None) -> str:
+    """The dates, big enough to be seen at a glance; the flight times right under them."""
+    m = d.meta or {}
+    stay = _stay(d)
+    if stay:
+        a, b = stay[0], stay[1]
+        main = f"{_day_cap(a)} → {_day_cap(b)}"
+        nights = (b - a).days
+        sub = ("Exemple de dates · " if m.get("example_dates") else "") + \
+              f"{nights} nuit{'s' if nights > 1 else ''} sur place"
+    elif line:
+        main, sub = line, ""
+    else:
+        return ""
+    times = m.get("times", "")
+    return (f'<div style="margin-top:14px;padding:10px 14px;background:#f7f6f2;border-left:3px solid {GOLD}">'
+            f'<div style="font-family:{SANS};font-size:17px;font-weight:700;color:{INK}">{_esc(main)}</div>'
+            + (f'<div style="font-family:{SANS};font-size:13px;color:{MUTED};margin-top:2px">{_esc(sub)}</div>' if sub else "")
+            + (f'<div style="font-family:{SANS};font-size:14px;color:{INK};margin-top:6px">{_esc(times)}</div>' if times else "")
+            + '</div>')
+
+
+def _day_cap(x: dt.date) -> str:
+    j = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."][x.weekday()]
+    mo = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+    return f"{j} {x.day} {mo[x.month - 1]}"
+
+
 def _card(d: Deal, travellers: int, home: str = "Bordeaux") -> str:
     first, rest = (d.lines[0], d.lines[1:]) if d.lines else ("", [])
     hot = first.startswith("Prix exceptionnel") or first.startswith("Anomalie")
     first = first.replace("Prix exceptionnel — ", "").replace("Anomalie — ", "")
     price, _, detail = first.partition(" (")
     detail = detail[:-1] if detail.endswith(")") else detail
-    bg, fg = BADGE.get(d.badge_kind, BADGE["lowcost"])
-    badge = (f'<span style="font-family:{SANS};font-size:11px;font-weight:600;letter-spacing:.06em;color:{fg};'
-             f'background:{bg};border-radius:3px;padding:4px 9px">{_esc(d.badge)}</span>' if d.badge else "")
-    hot_tag = (f' <span style="font-family:{SANS};font-size:12px;font-weight:700;color:{HOT}">· prix rarement vu</span>'
-               if hot else "")
+    date_line = next((x for x in rest if x.startswith("Du ") or x.startswith("Par exemple du ")), None)
+    rest = [x for x in rest if x != date_line and not x.startswith("Vols les moins chers")]
+    hot_tag = (f'<div style="font-family:{SANS};font-size:12px;font-weight:700;color:{HOT};margin-top:6px">'
+               f'Prix rarement vu</div>' if hot else "")
     price = price.replace(" par personne", "")
     per = "par personne" + (f" · {_money(d.price_eur * travellers)} € pour vous deux" if d.price_eur and travellers > 1 else "")
     both = (f'<div style="font-family:{SANS};font-size:14px;color:{INK};margin-top:2px">{_esc(per)}</div>'
             if d.price_eur else "")
-    rows = "".join(f'<div style="font-family:{SANS};font-size:15px;color:{MUTED};line-height:1.5;margin-top:4px">'
+    rows = "".join(f'<div style="font-family:{SANS};font-size:14px;color:{MUTED};line-height:1.5;margin-top:6px">'
                    f'{_esc(x)}</div>' for x in rest if x)
     buttons = "".join(
-        f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr><td '
+        f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td '
         f'style="background:{BUTTON};border-radius:2px"><a href="{html.escape(u)}" style="display:inline-block;'
         f'font-family:{SANS};font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;'
-        f'color:#ffffff;text-decoration:none;padding:12px 22px">'
-        f'{_esc(lbl)}</a></td></tr></table>' for lbl, u in d.links if u)
+        f'color:#ffffff;text-decoration:none;padding:12px 22px">{_esc(lbl)}</a></td></tr></table>'
+        for lbl, u in d.links if u)
     alt = (f'<div style="font-family:{SANS};font-size:13px;color:{MUTED};margin-top:6px">ou directement sur '
            f'<a href="{html.escape(d.alt[1])}" style="color:{BUTTON}">{_esc(d.alt[0])}</a></div>' if d.alt else "")
     return (f'<tr><td style="background:{CARD};border:1px solid {LINE};border-top:2px solid {GOLD};border-radius:2px;'
             f'padding:24px 26px 26px">'
-            f'<div>{badge}{hot_tag}</div>{_title(d, home)}'
+            f'{_airline_row(d)}{hot_tag}{_title(d, home)}'
             f'<div style="font-family:{SANS};font-size:21px;font-weight:600;color:{INK};margin-top:12px">{_esc(price)}</div>{both}'
-            f'<div style="font-family:{SANS};font-size:14px;color:{MUTED};margin-top:2px">{_esc(detail)}</div>'
-            f'{rows}{buttons}{alt}{_hotels_block(d.hotels, travellers, _stay(d))}</td></tr>'
+            f'<div style="font-family:{SANS};font-size:13px;color:{MUTED};margin-top:2px">{_esc(detail)}</div>'
+            f'{_dates_block(d, date_line)}{rows}{buttons}{alt}{_hotels_block(d.hotels, travellers, _stay(d))}</td></tr>'
             f'<tr><td style="height:14px"></td></tr>')
 
 

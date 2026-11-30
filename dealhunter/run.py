@@ -21,7 +21,7 @@ from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
 from .models import Leg, RoundTrip
 from .seats import SeatsAero
-from .skiplagged import Skiplagged
+from .skiplagged import Skiplagged, choose_flight
 from .store import Store
 
 log = logging.getLogger("dealhunter")
@@ -60,6 +60,12 @@ def weekend_pairs(cfg: Config):
     w = cfg.weekend
     return ([(cfg.home, d, list(w.get("out_days", [3, 4]))) for d in w.get("destinations", [])] +
             [(d, cfg.home, list(w.get("back_days", [6, 0]))) for d in w.get("destinations", [])])
+
+
+def hhmm(t: str) -> str:
+    """'09:50' -> '9h50'"""
+    h, m = t.split(":")
+    return f"{int(h)}h{m}"
 
 
 def rt_to_dict(t: RoundTrip) -> dict:
@@ -179,36 +185,39 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
 
-    # short trips: look up airline + departure time, only for the few deals actually sent (2 calls each)
+    # short trips: pick the most convenient flights of the day (8h-21h, nonstop first, close to the
+    # cheapest price) and show the airline; only for the few deals actually sent (2 calls each)
     if new.get("weekend"):
         sk = Skiplagged(cfg)
+        win = cfg.weekend.get("departure_window", ["08:00", "21:00"])
         for d in new["weekend"]:
             m = d.meta
-            out = sk.cheapest_flight(m["src"], m["dst"], dt.date.fromisoformat(m["d1"]))
-            back = sk.cheapest_flight(m["dst"], cfg.home, dt.date.fromisoformat(m["d2"]))
+            d1_, d2_ = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
+            out, _ = choose_flight(sk.flight_options(m["src"], m["dst"], d1_), win[0], win[1])
+            back, _ = choose_flight(sk.flight_options(m["dst"], cfg.home, d2_), win[0], win[1])
             found_names = [x["airline"] for x in (out, back) if x and x.get("airline")]
-            if found_names:
-                d.badge_kind, d.badge = names.carrier_badge(found_names)
-                codes = names.airline_codes(found_names)
-                d1_, d2_ = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
-                if codes:   # Google Vols shows only these airlines, dates and 2 passengers already set
-                    d.links = [("Voir ce vol sur Google Vols", L.google_flights(m["src"], m["dst"], d1_, d2_,
-                                                                             airlines=codes))]
-                if codes == ["U2"]:
-                    d.alt = ("easyjet.com", L.easyjet(m["src"], m["dst"], d1_, d2_))
-                elif codes == ["FR"]:
-                    d.alt = ("ryanair.com", L.ryanair(m["src"], m["dst"], d1_, d2_))
-                elif set(codes) <= {"AF", "KL"}:
-                    d.alt = ("airfrance.fr", L.afkl(m["src"], m["dst"], d1_, d2_))
-                times = []
-                if out and out.get("time"):
-                    times.append(f"aller {out['airline']} à {out['time'].replace(':', 'h').lstrip('0')}")
-                if back and back.get("time"):
-                    times.append(f"retour {back['airline']} à {back['time'].replace(':', 'h').lstrip('0')}")
-                if times:
-                    d.lines.append("Vols les moins chers : " + ", ".join(times))
-            else:
+            if not found_names:
                 d.badge_kind, d.badge = "lowcost", "Compagnie à vérifier sur Google Vols"
+                continue
+            d.badge_kind, d.badge = names.carrier_badge(found_names)
+            d.meta["airline"] = names.airline_label(found_names)
+            codes = names.airline_codes(found_names)
+            if codes:   # Google Vols: only these airlines, dates and 1 passenger already set
+                d.links = [("Voir ce vol sur Google Vols", L.google_flights(m["src"], m["dst"], d1_, d2_,
+                                                                         airlines=codes))]
+            if codes == ["U2"]:
+                d.alt = ("easyjet.com", L.easyjet(m["src"], m["dst"], d1_, d2_))
+            elif codes == ["FR"]:
+                d.alt = ("ryanair.com", L.ryanair(m["src"], m["dst"], d1_, d2_))
+            elif set(codes) <= {"AF", "KL"}:
+                d.alt = ("airfrance.fr", L.afkl(m["src"], m["dst"], d1_, d2_))
+            # replace the price line with the price of the flights actually suggested, if they differ
+            if out and back:
+                d.meta["times"] = (f"Départ {hhmm(out['dep'])} (arrivée {hhmm(out['arr'])}) · "
+                                   f"retour {hhmm(back['dep'])} (arrivée {hhmm(back['arr'])})")
+                total = round(out["price"] + back["price"])
+                if total > d.price_eur + 5:
+                    d.meta["times"] += f" · {n_(total)} € avec ces horaires"
 
     # where to sleep: 2-3 cheap, well-reviewed places near the centre (2 Trivago calls per deal)
     hc = cfg.raw.get("hotels", {})

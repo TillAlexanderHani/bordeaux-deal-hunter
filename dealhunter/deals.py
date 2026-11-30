@@ -275,7 +275,8 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
             site = "https://wwws.airfrance.fr" if "AF" in t.carriers else "https://www.klm.fr"
             deal.alt = ("airfrance.fr" if "AF" in t.carriers else "klm.fr",
                         L.afkl(t.origin, t.dest, t.out_date, t.back_date, cabin=cabin, site=site))
-        deal.meta = {"city": d, "checkin": t.out_date.isoformat(), "checkout": t.back_date.isoformat()}
+        deal.meta = {"city": d, "checkin": t.out_date.isoformat(), "checkout": t.back_date.isoformat(),
+                     "airline": names.airlines(t.carriers), "example_dates": True}
         deal.strong = ratio <= error_ratio
         deal.haul = getattr(t, "haul", "long")
         deal.cabin = cabin

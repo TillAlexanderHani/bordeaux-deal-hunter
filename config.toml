@@ -62,6 +62,7 @@ min_nights = 1
 max_nights = 3
 flex_max_nights = 5                # « ça marche aussi en 4 ou 5 nuits pour X € »
 max_price_eur = 120
+departure_window = ["08:00", "21:00"]  # vols proposés : départ entre 8h et 21h (pas à 5h du matin)
 min_discount_pct = 45
 interval_s = 5.0
 destinations = ["LIS", "OPO", "FAO", "FNC", "MAD", "BCN", "PMI", "IBZ", "AGP", "SVQ", "VLC", "TFS",

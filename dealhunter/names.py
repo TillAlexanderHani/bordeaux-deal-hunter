@@ -151,3 +151,14 @@ def airline_codes(airline_names: list[str]) -> list[str]:
             if c and c not in out:
                 out.append(c)
     return out
+
+
+def airline_label(airline_names: list[str]) -> str:
+    """'easyJet', 'Air France / KLM'… (unique names, in order)."""
+    out = []
+    for x in airline_names:
+        for a in x.replace("&", ",").split(","):
+            a = a.strip()
+            if a and a not in out:
+                out.append(a)
+    return " / ".join(out)
