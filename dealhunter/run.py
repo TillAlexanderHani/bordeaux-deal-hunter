@@ -185,16 +185,16 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
 
-    # short trips: pick the most convenient flights of the day (8h-21h, nonstop first, close to the
-    # cheapest price) and show the airline; only for the few deals actually sent (2 calls each)
+    # short trips: the cheapest flights of the day (times shown for information) and the airline;
+    # only for the few deals actually sent (2 calls each)
     if new.get("weekend"):
         sk = Skiplagged(cfg)
-        win = cfg.weekend.get("departure_window", ["08:00", "21:00"])
         for d in new["weekend"]:
             m = d.meta
             d1_, d2_ = dt.date.fromisoformat(m["d1"]), dt.date.fromisoformat(m["d2"])
-            out, _ = choose_flight(sk.flight_options(m["src"], m["dst"], d1_), win[0], win[1])
-            back, _ = choose_flight(sk.flight_options(m["dst"], cfg.home, d2_), win[0], win[1])
+            # Bordeaux: always the cheapest flight of the day (any time); the times are only shown
+            out, _ = choose_flight(sk.flight_options(m["src"], m["dst"], d1_), "00:00", "23:59", 0, 0)
+            back, _ = choose_flight(sk.flight_options(m["dst"], cfg.home, d2_), "00:00", "23:59", 0, 0)
             found_names = [x["airline"] for x in (out, back) if x and x.get("airline")]
             if not found_names:
                 d.badge_kind, d.badge = "lowcost", "Compagnie à vérifier sur Google Vols"
