@@ -8,6 +8,9 @@ on:
     # Ils ne font rien si le scan du jour a déjà tourné (aucun e-mail en double).
     - cron: "23 9 * * 1,3,5"
     - cron: "41 13 * * 1,3,5"
+    # Alerte Flying Blue quotidienne (e-mail seulement si un deal Air France / KLM sort du lot), + secours
+    - cron: "17 15 * * *"
+    - cron: "37 18 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -21,6 +24,10 @@ on:
         default: false
       test_telegram:
         description: "Tester Telegram seulement (20 secondes, pas de scan)"
+        type: boolean
+        default: false
+      fb_alert:
+        description: "Lancer l'alerte Flying Blue seulement (allers-retours Air France / KLM depuis Bordeaux)"
         type: boolean
         default: false
       test_email:
@@ -86,7 +93,16 @@ jobs:
           EMAIL_SUBJECT: ${{ secrets.EMAIL_SUBJECT }}
           EMAIL_GREETING: ${{ secrets.EMAIL_GREETING }}
           MODE: ${{ github.event_name == 'schedule' && 'deep' || inputs.mode }}
-        run: python -m dealhunter --mode "$MODE" ${{ inputs.all && '--all' || '' }} ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
+          SCHED: ${{ github.event.schedule }}
+          FB: ${{ inputs.fb_alert }}
+        run: |
+          if [ "$SCHED" = "17 15 * * *" ] || [ "$SCHED" = "37 18 * * *" ]; then
+            python -m dealhunter --fb-alert --once-a-day
+          elif [ "$FB" = "true" ]; then
+            python -m dealhunter --fb-alert
+          else
+            python -m dealhunter --mode "$MODE" ${{ inputs.all && '--all' || '' }} ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
+          fi
 
       - name: Save price history and report
         if: ${{ always() && !inputs.test_telegram && !inputs.test_email }}

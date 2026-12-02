@@ -81,6 +81,50 @@ def rt_from_dict(d: dict) -> RoundTrip:
     return RoundTrip(**d)
 
 
+def run_fb_alert(cfg: Config, store: Store, args) -> int:
+    """Daily: Flying Blue round trips from Bordeaux that clearly beat the market -> e-mail now."""
+    from . import fbalert
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    today = now.date().isoformat()
+    if args.once_a_day:
+        row = store.db.execute("SELECT run_day FROM cache WHERE name='fb_alert_day'").fetchone()
+        if row and row[0] == today:
+            print("Alerte Flying Blue du jour déjà faite : rien à faire.")
+            return 0
+    alerts = fbalert.Mayday(cfg).scan(store, now)
+    store.put_cache("fb_alert_day", [], now.date())
+    if not alerts:
+        print("(pas de deal Flying Blue exceptionnel aujourd'hui)")
+        return 0
+    alerts.sort(key=lambda a: a["price"] / (a["usual"] or a["price"]))
+    deals = [fbalert.to_deal(cfg, a) for a in alerts[:3]]
+    dg = cfg.digest
+    hc = cfg.raw.get("hotels", {})
+    if hc.get("enabled", True):
+        ho = Hotels(float(hc.get("min_rating", 8.0)), int(hc.get("min_reviews", 100)), float(hc.get("max_km", 3.0)),
+                    int(dg.get("travellers", 2)))
+        for d in deals:
+            m = d.meta
+            d.hotels = ho.suggest(m["city"], dt.date.fromisoformat(m["checkin"]),
+                                  dt.date.fromisoformat(m["checkout"]), int(hc.get("count", 2)))
+    greeting = os.getenv("EMAIL_GREETING") or dg.get("greeting", "")
+    base = os.getenv("EMAIL_SUBJECT") or dg.get("subject", "Coup de bambou au départ de Bordeaux")
+    top = deals[0]
+    dest = top.title.split(" · ")[0].split(" ⇄ ")[-1]
+    subject = f"{base} · Air France : {dest} à {n_(top.price_eur)} €" + \
+        (f" (et {len(deals) - 1} autre{'s' if len(deals) > 2 else ''})" if len(deals) > 1 else "")
+    html_body, text_body = emailer.render({"cash": deals}, now, greeting, int(dg.get("travellers", 2)),
+                                          title="Coup de bambou Air France", home=cfg.city_name(cfg.home))
+    if args.dry_run:
+        print(subject)
+        print(text_body)
+        return 0
+    if emailer.send(subject, html_body, text_body):
+        for a in alerts[:3]:
+            store.mark_alerted(a["key"], a["price"], now)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="dealhunter", description="SkyTeam / Flying Blue deal hunter")
     ap.add_argument("--config", default=str(ROOT / "config.toml"))
@@ -92,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("--test-email", action="store_true", help="renvoie le dernier e-mail généré et s'arrête")
     ap.add_argument("--once-a-day", action="store_true", help="ne fait rien si le scan du jour a déjà tourné")
+    ap.add_argument("--fb-alert", action="store_true", help="alerte Flying Blue quotidienne (e-mail immédiat)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -114,6 +159,10 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = Config(args.config)
     store = Store(args.db)
+    if args.fb_alert:
+        rc = run_fb_alert(cfg, store, args)
+        store.close()
+        return rc
     if args.once_a_day:
         row = store.db.execute("SELECT run_day FROM cache WHERE name='weekend_cash'").fetchone()
         if row and row[0] == dt.datetime.now(dt.timezone.utc).date().isoformat():

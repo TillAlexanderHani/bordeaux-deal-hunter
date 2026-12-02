@@ -94,6 +94,29 @@ min_history_days = 7
 fallback_model = { economy = [433.8, 0.494], premium = [650.0, 0.50], business = [865.7, 0.520], first = [1300.0, 0.52] }
 
 # ---------------------------------------------------------------------------
+# Alerte Flying Blue quotidienne (hors lundi/mercredi/vendredi aussi) : allers-retours long-courrier
+# Air France / KLM / SkyTeam au départ de Bordeaux, mêmes règles que MAYDAY (projet Londres).
+# Un tiers des destinations chaque jour (limite Kiwi). E-mail immédiat si un deal sort du lot.
+# ---------------------------------------------------------------------------
+[fb_alert]
+enabled = true
+origins = "BOD"
+months_ahead = 11
+window_months = 3
+min_nights = 4
+max_nights = 21
+interval_s = 1.5
+
+[fb_alert.rules]
+economy_ratio = 0.65               # éco : 35 % sous le prix habituel de la ligne
+premium_ratio = 0.70               # premium : 30 % sous son prix habituel (et au plus 2 x l'éco)
+premium_cap_vs_eco = 2.0
+premium_vs_eco = 1.3               # ou premium au plus 1,3 x l'éco habituel
+business_ratio = 0.60              # business : 40 % sous son prix habituel (et au plus 3 x l'éco)
+business_cap_vs_eco = 3.0
+business_vs_eco = 1.6              # ou business au plus 1,6 x l'éco habituel
+
+# ---------------------------------------------------------------------------
 [digest]
 max_cash = 2
 max_weekends = 2
