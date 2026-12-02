@@ -91,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--all", action="store_true", help="ignore l'anti-doublon")
     ap.add_argument("--test-telegram", action="store_true", help="envoie un message de test et s'arrête")
     ap.add_argument("--test-email", action="store_true", help="renvoie le dernier e-mail généré et s'arrête")
+    ap.add_argument("--once-a-day", action="store_true", help="ne fait rien si le scan du jour a déjà tourné")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -113,6 +114,12 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = Config(args.config)
     store = Store(args.db)
+    if args.once_a_day:
+        row = store.db.execute("SELECT run_day FROM cache WHERE name='weekend_cash'").fetchone()
+        if row and row[0] == dt.datetime.now(dt.timezone.utc).date().isoformat():
+            print("Scan du jour déjà fait : rien à faire.")
+            store.close()
+            return 0
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     today = now.date()
     deep = args.mode == "deep"
