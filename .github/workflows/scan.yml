@@ -30,6 +30,10 @@ on:
         description: "Lancer l'alerte Flying Blue seulement (allers-retours Air France / KLM depuis Bordeaux)"
         type: boolean
         default: false
+      dry_run:
+        description: "Test sans envoi : scanne et génère l'e-mail, n'envoie rien"
+        type: boolean
+        default: false
       test_email:
         description: "Envoyer le dernier e-mail généré (reports/email.html), sans scan"
         type: boolean
@@ -77,6 +81,7 @@ jobs:
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           EMAIL_SUBJECT: ${{ secrets.EMAIL_SUBJECT }}
           EMAIL_GREETING: ${{ secrets.EMAIL_GREETING }}
+          SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
         run: python -m dealhunter --test-email
 
       - name: Scan
@@ -95,17 +100,18 @@ jobs:
           MODE: ${{ github.event_name == 'schedule' && 'deep' || inputs.mode }}
           SCHED: ${{ github.event.schedule }}
           FB: ${{ inputs.fb_alert }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
           if [ "$SCHED" = "17 15 * * *" ] || [ "$SCHED" = "37 18 * * *" ]; then
             python -m dealhunter --fb-alert --once-a-day
           elif [ "$FB" = "true" ]; then
             python -m dealhunter --fb-alert
           else
-            python -m dealhunter --mode "$MODE" ${{ inputs.all && '--all' || '' }} ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
+            python -m dealhunter --mode "$MODE" $DRY ${{ inputs.all && '--all' || '' }} ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
           fi
 
       - name: Save price history and report
-        if: ${{ always() && !inputs.test_telegram && !inputs.test_email }}
+        if: ${{ always() && !inputs.test_telegram && !inputs.test_email && !inputs.dry_run }}
         run: |
           git config user.name "deal-hunter-bot"
           git config user.email "deal-hunter-bot@users.noreply.github.com"

@@ -15,7 +15,9 @@ from . import deals as D
 from . import digest, emailer, notify
 from . import links as L
 from . import names
+from . import partner
 from .hotels import Hotels
+from .montage import Montage
 from .names import n as n_
 from .config import ROOT, Config
 from .kiwi import KiwiSkyTeam
@@ -25,6 +27,11 @@ from .skiplagged import Skiplagged, choose_flight
 from .store import Store
 
 log = logging.getLogger("dealhunter")
+
+
+def far_list(cfg: Config) -> list[str]:
+    only = cfg.awards.get("home_destinations", {}).get(cfg.home, [])
+    return [a for a in only if cfg.distance_km(cfg.home, a) >= float(cfg.awards.get("longhaul_min_km", 3000))]
 
 
 def award_jobs(cfg: Config, network: list[str]) -> list[tuple[list[str], list[str], str]]:
@@ -193,6 +200,21 @@ def main(argv: list[str] | None = None) -> int:
         f_week = ex.submit(scan_weekend_cash) if deep and cfg.weekend.get("enabled", True) else None
         f_sky = ex.submit(scan_skyteam) if deep and cfg.skyteam_cash.get("enabled", True) else None
         award_legs = sa.scan(award_jobs(cfg, network))
+        if partner.available() and deep:
+            # seats.aero Pro: the long-haul lines tracked from Bordeaux, ~1 year ahead
+            only = cfg.awards.get("home_destinations", {}).get(cfg.home, [])
+            far = [a for a in only if cfg.distance_km(cfg.home, a) >= float(cfg.awards.get("longhaul_min_km", 3000))]
+            if far:
+                ps = partner.PartnerSeats(cfg, int(cfg.awards.get("pro_max_calls", 40)))
+                award_legs += ps.scan(cfg.expand(cfg.home), far, cfg.awards.get("cabins", ["economy", "business"]),
+                                      int(cfg.awards.get("pro_days", 330)))
+                stats["seats.aero-pro"] = ps.calls
+        min_ahead = int(cfg.awards.get("min_days_ahead", 0))
+        if min_ahead:
+            soon = today + dt.timedelta(days=min_ahead)
+            longhaul = set(far_list(cfg))
+            award_legs = [l for l in award_legs
+                          if l.date >= soon or not (l.origin_city == cfg.home and l.dest in longhaul)]
         stats["seats.aero"] = sa.calls
         week_cash = f_week.result() if f_week else None
         sky = f_sky.result() if f_sky else None
@@ -240,6 +262,13 @@ def main(argv: list[str] | None = None) -> int:
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(report)
+
+    # miles: outbound award + best way back (award or cash one-way), valued against the cost of a mile
+    if new.get("awards") and cfg.awards.get("montage", True):
+        mc = Montage(cfg)
+        new["awards"] = mc.apply(new["awards"], 100 * cfg.mile_value,
+                                 float(cfg.awards.get("min_cents_per_mile", 1.1)))
+        stats["kiwi-montage"] = mc.calls
 
     # short trips: the cheapest flights of the day (times shown for information) and the airline;
     # only for the few deals actually sent (2 calls each)

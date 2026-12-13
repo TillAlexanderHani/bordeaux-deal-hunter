@@ -182,7 +182,8 @@ def to_deal(cfg: Config, a: dict):
              f"{cfg.city_name(cfg.home)} ⇄ {cfg.city_name(a['dest'])} · {cabin_fr}",
              [f"{n(a['price'])} € aller-retour par personne ({detail})",
               f"Par exemple du {names.day(a['out'])} au {names.day(a['back'])} {a['back'].year}",
-              f"{names.airlines(a['carriers'])}{via}" + (f" · environ {pts} XP Flying Blue" if pts else "")],
+              f"{names.airlines(a['carriers'])}{via}" + (f" · environ {pts} XP Flying Blue, "
+                                                         f"{a['price'] / pts:.0f} € par XP" if pts else "")],
              [("Voir ce vol sur Google Vols", L.google_flights(a["origin"], a["dest"], a["out"], a["back"],
                                                                 cabin=a["cabin"], airlines=a["carriers"]))])
     if set(a["carriers"]) <= {"AF", "KL"}:

@@ -173,6 +173,10 @@ def award_deals(cfg: Config, legs: list[Leg], store: Store, today: dt.date) -> l
                           title, lines, links))
         deals[-1].badge_kind = "miles"
         deals[-1].badge = "Billet Prime Flying Blue · payé en miles"
+        if out:
+            deals[-1].meta = {"cabin": cabin, "far": far, "home": out[0], "out_date": first.date.isoformat(),
+                              "miles": main["floor"], "taxes": first.taxes_eur,
+                              "rt": [rt[0], rt[1], rt[2].isoformat(), rt[3].isoformat()] if rt else None}
         deals[-1].strong = main["strong"]
         deals[-1].both = bool(out and back)
 
@@ -266,7 +270,8 @@ def cash_deals(cfg: Config, trips: list[RoundTrip], store: Store, today: dt.date
         lines = [f"{tag}{n(t.price_eur)} € aller-retour par personne (habituellement ~{n(round_to(u, 10))} € "
                  f"sur cette ligne{eco_note})",
                  f"Par exemple du {names.day(t.out_date)} au {names.day(t.back_date)} {t.back_date.year}",
-                 f"{names.airlines(t.carriers)}{via}" + (f" · environ {xp} XP Flying Blue" if xp else "")]
+                 f"{names.airlines(t.carriers)}{via}" + (f" · environ {xp} XP Flying Blue, "
+                                                          f"{t.price_eur / xp:.0f} € par XP" if xp else "")]
         title = f"{cfg.city_name(o)} ⇄ {cfg.city_name(d)} · {CABIN_FR.get(cabin, cabin)}"
         deal = Deal("cash", f"cash|{cabin}|{o}|{d}|{t.window}", t.price_eur, ratio, title, lines,
                     [("Voir ce vol sur Google Vols", L.google_flights(t.origin, t.dest, t.out_date, t.back_date,

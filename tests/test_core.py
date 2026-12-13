@@ -206,7 +206,7 @@ class PlumbingTest(unittest.TestCase):
     def test_shipped_config_loads(self):
         c = Config(ROOT / "config.toml")
         self.assertEqual(c.home, "BOD")
-        self.assertIn("PAR", c.home_group)
+        self.assertEqual(c.home_group, ["BOD"])          # departures from Bordeaux only
 
 
 if __name__ == "__main__":
