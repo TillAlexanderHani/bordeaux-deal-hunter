@@ -209,12 +209,24 @@ def main(argv: list[str] | None = None) -> int:
                 award_legs += ps.scan(cfg.expand(cfg.home), far, cfg.awards.get("cabins", ["economy", "business"]),
                                       int(cfg.awards.get("pro_days", 330)))
                 stats["seats.aero-pro"] = ps.calls
+            # seats.aero barely tracks Bordeaux (4 lines): Flying Blue awards from Paris / Amsterdam,
+            # reached from Bordeaux with an Air France / KLM connection, often at the same price in miles
+            hubs = cfg.awards.get("via_hubs", [])
+            if hubs:
+                min_km = float(cfg.awards.get("longhaul_min_km", 3000))
+                hub_ap = [a for h in hubs for a in cfg.expand(h)]
+                hub_far = [a for a in network if a not in hub_ap and a not in cfg.expand(cfg.home)
+                           and min_km <= cfg.distance_km(cfg.home, a) < float("inf")]
+                ps2 = partner.PartnerSeats(cfg, int(cfg.awards.get("pro_hub_max_calls", 150)))
+                award_legs += ps2.scan(hub_ap, hub_far, cfg.awards.get("cabins", ["economy", "business"]),
+                                       int(cfg.awards.get("pro_days", 330)))
+                stats["seats.aero-pro-hubs"] = ps2.calls
         min_ahead = int(cfg.awards.get("min_days_ahead", 0))
         if min_ahead:
             soon = today + dt.timedelta(days=min_ahead)
-            longhaul = set(far_list(cfg))
+            min_km = float(cfg.awards.get("longhaul_min_km", 3000))
             award_legs = [l for l in award_legs
-                          if l.date >= soon or not (l.origin_city == cfg.home and l.dest in longhaul)]
+                          if l.date >= soon or cfg.distance_km(l.origin_city, l.dest_city) < min_km]
         stats["seats.aero"] = sa.calls
         week_cash = f_week.result() if f_week else None
         sky = f_sky.result() if f_sky else None
