@@ -247,8 +247,10 @@ def main(argv: list[str] | None = None) -> int:
            for s in found}
     # keep only the very best few overall (exceptional first, then biggest gap to the usual price)
     max_total = int(dg.get("max_total", 99))
-    ranked = sorted(((d.strong is False, d.ratio, s, i) for s in new for i, d in enumerate(new[s])))[:max_total]
-    keep = {(s, i) for _, _, s, i in ranked}
+    # Air France / KLM / SkyTeam cash first (Flying Blue XP), then the rest by size of the discount
+    ranked = sorted(((s != "cash", d.strong is False, d.ratio, s, i)
+                     for s in new for i, d in enumerate(new[s])))[:max_total]
+    keep = {(s, i) for *_, s, i in ranked}
     new = {s: [d for i, d in enumerate(new[s]) if (s, i) in keep] for s in new}
 
     notes = ["Miles : données seats.aero en cache, 60 jours maximum. Vérifie sur airfrance.fr avant de transférer "
@@ -294,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
                 d.alt = ("easyjet.com", L.easyjet(m["src"], m["dst"], d1_, d2_))
             elif codes == ["FR"]:
                 d.alt = ("ryanair.com", L.ryanair(m["src"], m["dst"], d1_, d2_))
-            elif set(codes) <= {"AF", "KL"}:
+            elif codes and set(codes) <= {"AF", "KL"}:
                 d.alt = ("airfrance.fr", L.afkl(m["src"], m["dst"], d1_, d2_))
             # replace the price line with the price of the flights actually suggested, if they differ
             if out and back:

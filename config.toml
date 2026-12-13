@@ -20,7 +20,7 @@ window_months = 3
 interval_s = 1.5
 rotate = 3                         # destinations réparties sur les 3 scans de la semaine (limite Kiwi)
 scan_days = [0, 2, 4]              # lundi, mercredi, vendredi (doit suivre le planning GitHub)
-deal_ratio = 0.55                  # économie : au moins 45 % sous le prix habituel de la route
+deal_ratio = 0.60                  # économie : au moins 40 % sous le prix habituel de la route
 error_ratio = 0.40                 # « prix exceptionnel »
 # Premium / business : seulement si c'est exceptionnel ET proche du prix d'un billet éco
 premium_deal_ratio = 0.50
