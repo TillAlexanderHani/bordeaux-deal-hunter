@@ -97,6 +97,7 @@ jobs:
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           EMAIL_SUBJECT: ${{ secrets.EMAIL_SUBJECT }}
           EMAIL_GREETING: ${{ secrets.EMAIL_GREETING }}
+          SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
           MODE: ${{ github.event_name == 'schedule' && 'deep' || inputs.mode }}
           SCHED: ${{ github.event.schedule }}
           FB: ${{ inputs.fb_alert }}
