@@ -13,6 +13,10 @@ on:
     - cron: "37 18 * * *"
   workflow_dispatch:
     inputs:
+      auto:
+        description: "Lancement par cron-job.org : la tâche dépend de l'heure (UTC)"
+        type: boolean
+        default: false
       mode:
         description: "deep = miles + cash (~16 min) · quick = miles seulement (~8 min)"
         type: choice
@@ -100,10 +104,17 @@ jobs:
           SEATS_AERO_API_KEY: ${{ secrets.SEATS_AERO_API_KEY }}
           MODE: ${{ github.event_name == 'schedule' && 'deep' || inputs.mode }}
           SCHED: ${{ github.event.schedule }}
+          AUTO: ${{ inputs.auto }}
           FB: ${{ inputs.fb_alert }}
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
-          if [ "$SCHED" = "17 15 * * *" ] || [ "$SCHED" = "37 18 * * *" ]; then
+          if [ "$AUTO" = "true" ]; then
+            # 5h UTC lundi, mercredi, vendredi : l'e-mail · 15h tous les jours : l'alerte Air France / KLM
+            H=$(date -u +%-H); D=$(date -u +%u)
+            if [ "$H" = "15" ]; then python -m dealhunter --fb-alert --once-a-day
+            elif [ "$H" = "5" ] && [ "$D" != "2" ] && [ "$D" != "4" ] && [ "$D" -le 5 ]; then python -m dealhunter --mode deep --once-a-day
+            else echo "Rien de prévu à cette heure."; fi
+          elif [ "$SCHED" = "17 15 * * *" ] || [ "$SCHED" = "37 18 * * *" ]; then
             python -m dealhunter --fb-alert --once-a-day
           elif [ "$FB" = "true" ]; then
             python -m dealhunter --fb-alert
